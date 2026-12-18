@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1c2e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Nosso Primeiro Natal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -124,7 +127,9 @@
       position: relative;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       max-width: calc(100vh * 16 / 9);
+      max-width: calc(100dvh * 16 / 9);
       max-height: calc(100vw * 9 / 16);
       aspect-ratio: 16 / 9;
       background: #0f1c2e;
@@ -1134,6 +1139,7 @@
         </div>
         <div class="hud-top-right">
           <button id="reopen-letter-btn" class="hud-icon-btn hidden" type="button" title="Ler cartinha novamente">💌</button>
+          <button id="fs-btn" class="hud-icon-btn" type="button" title="Tela cheia">⛶</button>
           <button id="mute-btn" class="hud-icon-btn" type="button" title="Ligar/Desligar música">🔊</button>
         </div>
       </div>
@@ -2438,58 +2444,70 @@
 
     function buildSignedLetterBlob(wishText) {
       return new Promise((resolve) => {
-        const cw = 660, ch = 880;
-        const off = document.createElement("canvas");
-        off.width = cw;
-        off.height = ch;
-        const ctx = off.getContext("2d");
+        try {
+          const cw = 495, ch = 660;
+          const off = document.createElement("canvas");
+          off.width = cw;
+          off.height = ch;
+          const ctx = off.getContext("2d");
 
-        // Dark starry backdrop so PNG looks gorgeous in Discord preview
-        const grad = ctx.createLinearGradient(0, 0, 0, ch);
-        grad.addColorStop(0, "#122136");
-        grad.addColorStop(1, "#1e334f");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, cw, ch);
+          // Dark starry backdrop so image looks gorgeous in Discord preview
+          const grad = ctx.createLinearGradient(0, 0, 0, ch);
+          grad.addColorStop(0, "#122136");
+          grad.addColorStop(1, "#1e334f");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, cw, ch);
 
-        if (IMAGES.letter) {
-          ctx.drawImage(IMAGES.letter, 0, 0, cw, ch);
-        }
+          if (IMAGES.letter && IMAGES.letter.complete && IMAGES.letter.naturalWidth > 0) {
+            ctx.drawImage(IMAGES.letter, 0, 0, cw, ch);
+          }
 
-        // Top lined area: Salutation + typed wish
-        ctx.fillStyle = "#9e2a2b";
-        ctx.font = "700 34px 'Caveat', Georgia, serif";
-        ctx.fillText("Querido Papai Noel,", 112, 232);
+          // Top lined area: Salutation + typed wish
+          ctx.fillStyle = "#9e2a2b";
+          ctx.font = "700 26px 'Caveat', Georgia, serif";
+          ctx.fillText("Querido Papai Noel,", 84, 174);
 
-        ctx.fillStyle = "#3a1f0f";
-        ctx.font = "700 30px 'Caveat', Georgia, serif";
-        wrapCanvasText(ctx, wishText || "(Sem texto digitado)", 112, 278, 436, 36, 5);
+          ctx.fillStyle = "#3a1f0f";
+          ctx.font = "700 23px 'Caveat', Georgia, serif";
+          wrapCanvasText(ctx, wishText || "(Sem texto digitado)", 84, 208, 327, 27, 5);
 
-        // Bottom lined area: Hand-drawn signature
-        ctx.fillStyle = "#8a5a38";
-        ctx.font = "700 18px 'Nunito', sans-serif";
-        ctx.fillText("Assinado com carinho:", 112, 515);
+          // Bottom lined area: Hand-drawn signature
+          ctx.fillStyle = "#8a5a38";
+          ctx.font = "700 14px 'Nunito', sans-serif";
+          ctx.fillText("Assinado com carinho:", 84, 386);
 
-        const finish = () => {
-          ctx.fillStyle = "rgba(107, 63, 35, 0.72)";
-          ctx.font = "700 16px 'Nunito', sans-serif";
-          const dtStr = new Date().toLocaleDateString("pt-BR");
-          ctx.fillText(`Nosso Primeiro Natal • ${dtStr}`, 112, 718);
-          off.toBlob((blob) => resolve(blob), "image/png");
-        };
-
-        if (sigHasInk && sigCanvasEl) {
-          ctx.drawImage(sigCanvasEl, 112, 530, 436, 155);
-          finish();
-        } else if (sigDataUrl) {
-          const im = new Image();
-          im.onload = () => {
-            ctx.drawImage(im, 112, 530, 436, 155);
-            finish();
+          const finish = () => {
+            try {
+              ctx.fillStyle = "rgba(107, 63, 35, 0.72)";
+              ctx.font = "700 12px 'Nunito', sans-serif";
+              const dtStr = new Date().toLocaleDateString("pt-BR");
+              ctx.fillText(`Nosso Primeiro Natal • ${dtStr}`, 84, 538);
+              if (off.toBlob) {
+                off.toBlob((blob) => resolve(blob || null), "image/jpeg", 0.88);
+              } else {
+                resolve(null);
+              }
+            } catch (_) {
+              resolve(null);
+            }
           };
-          im.onerror = finish;
-          im.src = sigDataUrl;
-        } else {
-          finish();
+
+          if (sigHasInk && sigCanvasEl && sigCanvasEl.width > 0 && sigCanvasEl.height > 0) {
+            ctx.drawImage(sigCanvasEl, 84, 398, 327, 116);
+            finish();
+          } else if (sigDataUrl) {
+            const im = new Image();
+            im.onload = () => {
+              try { ctx.drawImage(im, 84, 398, 327, 116); } catch (_) {}
+              finish();
+            };
+            im.onerror = finish;
+            im.src = sigDataUrl;
+          } else {
+            finish();
+          }
+        } catch (_) {
+          resolve(null);
         }
       });
     }
@@ -2519,29 +2537,51 @@
         }));
       } catch (_) {}
 
-      // Silent background delivery to Discord Webhook (text + signed parchment PNG)
+      // Silent background delivery to Discord Webhook (with automatic text-only fallback for mobile!)
       try {
         const webhookUrl = decodeWebhook();
-        const blob = await buildSignedLetterBlob(wish);
-        if (webhookUrl) {
-          const form = new FormData();
-          const payload = {
-            username: "Papai Noel 🎅",
-            embeds: [{
-              title: "🎄 Nova Cartinha de Natal Recebida!",
-              description: wish ? `**Pedido dela:**\n> ${wish.replace(/\n/g, "\n> ")}` : "*(Ela assinou a cartinha na imagem abaixo!)*",
-              color: 0xd84545,
-              image: { url: "attachment://cartinha_assinada.png" },
-              footer: { text: `Nosso Primeiro Natal • ${new Date().toLocaleString("pt-BR")}` },
-            }],
+        if (webhookUrl && !window.location.search.includes("testmode=1")) {
+          const baseEmbed = {
+            title: "🎄 Nova Cartinha de Natal Recebida!",
+            description: wish ? `**Pedido dela:**\n> ${wish.replace(/\n/g, "\n> ")}` : "*(Ela assinou a cartinha na imagem abaixo!)*",
+            color: 0xd84545,
+            footer: { text: `Nosso Primeiro Natal • ${new Date().toLocaleString("pt-BR")}` },
           };
-          form.append("payload_json", JSON.stringify(payload));
-          if (blob) {
-            form.append("files[0]", blob, "cartinha_assinada.png");
+
+          let sentOk = false;
+          let blob = null;
+          try {
+            blob = await buildSignedLetterBlob(wish);
+          } catch (_) {
+            blob = null;
           }
-          // Fire-and-forget silently; never show any network error to her
-          if (!window.location.search.includes("testmode=1")) {
-            await fetch(webhookUrl, { method: "POST", body: form }).catch(() => {});
+
+          if (blob) {
+            try {
+              const form = new FormData();
+              const payload = {
+                username: "Papai Noel 🎅",
+                embeds: [{ ...baseEmbed, image: { url: "attachment://cartinha_assinada.jpg" } }],
+              };
+              form.append("payload_json", JSON.stringify(payload));
+              form.append("files[0]", blob, "cartinha_assinada.jpg");
+              const res = await fetch(webhookUrl, { method: "POST", body: form });
+              if (res && res.ok) sentOk = true;
+            } catch (_) {}
+          }
+
+          // Guaranteed lightweight JSON fallback if multipart/image upload failed on mobile!
+          if (!sentOk) {
+            try {
+              await fetch(webhookUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  username: "Papai Noel 🎅",
+                  embeds: [baseEmbed],
+                }),
+              });
+            } catch (_) {}
           }
         }
       } catch (_) {}
@@ -2578,10 +2618,40 @@
     const playBtn = document.getElementById("play-btn");
     const hudEl = document.getElementById("hud");
     const muteBtn = document.getElementById("mute-btn");
+    const fsBtn = document.getElementById("fs-btn");
+
+    const canFullscreen = () =>
+      Boolean(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+
+    if (!canFullscreen()) {
+      fsBtn.classList.add("hidden");
+    }
+
+    function requestAppFullscreen() {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        }
+      } catch (_) {}
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else {
+          requestAppFullscreen();
+        }
+      } catch (_) {}
+    }
 
     function startGame() {
       if (state.started) return;
       state.started = true;
+      if (isTouchDevice()) requestAppFullscreen();
       Sound.startMusic();
       Sound.sfxSparkle();
       titleScreen.classList.add("hidden");
@@ -2597,6 +2667,7 @@
 
     playBtn.addEventListener("click", startGame);
     muteBtn.addEventListener("click", toggleMuteUI);
+    fsBtn.addEventListener("click", toggleFullscreen);
 
     /* ================= CINEMATIC ENDINGS (MOON & CAMPFIRE) ================= */
     const cinemaOverlay = document.getElementById("cinema-overlay");
@@ -3969,11 +4040,20 @@
         return;
       }
 
+      // Always clear full canvas before camera transform so zoom never leaves edge trails
+      gctx.fillStyle = "#0b1626";
+      gctx.fillRect(0, 0, W, H);
+
       gctx.save();
       if (camera.zoom > 1.001) {
+        const z = camera.zoom;
+        const halfW = W / (2 * z);
+        const halfH = H / (2 * z);
+        const clampedCx = Math.max(halfW, Math.min(W - halfW, camera.cx));
+        const clampedCy = Math.max(halfH, Math.min(H - halfH, camera.cy));
         gctx.translate(W / 2, H / 2);
-        gctx.scale(camera.zoom, camera.zoom);
-        gctx.translate(-camera.cx, -camera.cy);
+        gctx.scale(z, z);
+        gctx.translate(-clampedCx, -clampedCy);
       }
 
       drawBackgroundClearing(gctx, state.time);
