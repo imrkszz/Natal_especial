@@ -1,0 +1,3070 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1c2e" />
+  <title>Nosso Primeiro Natal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:ital,wght@0,600;0,700;0,800;1,600&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-night: #0d1828;
+      --wood-dark: #4c2916;
+      --wood-mid: #7d4725;
+      --wood-light: #b6703d;
+      --wood-trim: #e8b574;
+      --parchment: #fdf3dc;
+      --parchment-deep: #f0dfb7;
+      --ink: #472816;
+      --ink-soft: #7b5338;
+      --gold: #ffd966;
+      --christmas-red: #c93838;
+      --christmas-green: #2d7a47;
+      --font-pixel: 'Press Start 2P', 'Courier New', monospace;
+      --font-ui: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+      --font-hand: 'Caveat', 'Georgia', cursive;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-night);
+      font-family: var(--font-ui);
+      color: #fff;
+      touch-action: none;
+    }
+
+    /* ================= PORTRAIT ROTATE GUARD (MOBILE) ================= */
+    #rotate-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 35%, #1c314e 0%, #0d1828 80%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      gap: 18px;
+    }
+
+    .phone-icon {
+      width: 56px;
+      height: 92px;
+      border: 4px solid var(--gold);
+      border-radius: 12px;
+      position: relative;
+      animation: rotatePhone 2.4s ease-in-out infinite;
+      box-shadow: 0 0 24px rgba(255, 217, 102, 0.35);
+    }
+    .phone-icon::after {
+      content: "";
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--gold);
+    }
+    @keyframes rotatePhone {
+      0%, 20% { transform: rotate(0deg); }
+      55%, 85% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    #rotate-overlay h2 {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--gold);
+      margin: 0;
+      text-shadow: 0 2px 0 #3a1d0c;
+    }
+    #rotate-overlay p {
+      font-size: 16px;
+      color: #dce9fa;
+      max-width: 280px;
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    @media (orientation: portrait) and (max-width: 760px) {
+      #rotate-overlay {
+        display: flex;
+      }
+    }
+
+    /* ================= STAGE WRAPPER ================= */
+    #app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 50%, #15253b 0%, #09111d 100%);
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: calc(100vh * 16 / 9);
+      max-height: calc(100vw * 9 / 16);
+      aspect-ratio: 16 / 9;
+      background: #0f1c2e;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(232, 181, 116, 0.16);
+      overflow: hidden;
+    }
+
+    #game-canvas, #title-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* ================= STARDEW TITLE SCREEN ================= */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+    #title-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #title-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .title-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(10px, 2.6vh, 22px);
+      padding: 12px;
+      margin-bottom: clamp(12px, 5vh, 42px);
+    }
+
+    .wood-plaque {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.05) 0px,
+          rgba(0, 0, 0, 0.05) 3px,
+          transparent 3px,
+          transparent 7px
+        ),
+        linear-gradient(180deg, #b8713c 0%, #8b4d24 55%, #6a3718 100%);
+      border: 4px solid var(--wood-dark);
+      box-shadow:
+        inset 0 3px 0 #e6b170,
+        inset 0 -4px 0 #4d2610,
+        0 8px 0 rgba(12, 18, 30, 0.58),
+        0 14px 36px rgba(0, 0, 0, 0.55);
+      border-radius: 10px;
+      padding: clamp(14px, 3vh, 26px) clamp(22px, 4.5vw, 48px);
+      text-align: center;
+      animation: plaqueFloat 4.2s ease-in-out infinite;
+    }
+
+    @keyframes plaqueFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* Snow cap on top of wooden plaque */
+    .wood-plaque::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      left: 12px;
+      right: 12px;
+      height: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #e1eefc 75%, #bfd7f2 100%);
+      border-radius: 8px 8px 10px 10px;
+      border: 2px solid #96b7db;
+      box-shadow: 0 3px 0 rgba(76, 41, 22, 0.45);
+    }
+
+    /* Corner nail rivets */
+    .plaque-nail {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3b1e0e;
+      box-shadow: inset 1px 1px 0 #9f6a44;
+    }
+    .plaque-nail.tl { top: 10px; left: 10px; }
+    .plaque-nail.tr { top: 10px; right: 10px; }
+    .plaque-nail.bl { bottom: 10px; left: 10px; }
+    .plaque-nail.br { bottom: 10px; right: 10px; }
+
+    .plaque-holly {
+      position: absolute;
+      top: -15px;
+      font-size: clamp(18px, 3.2vw, 26px);
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.45));
+    }
+    .plaque-holly.left { left: -6px; transform: rotate(-16deg); }
+    .plaque-holly.right { right: -6px; transform: rotate(16deg) scaleX(-1); }
+
+    .game-title {
+      font-family: var(--font-pixel);
+      font-size: clamp(14px, 3vw, 30px);
+      line-height: 1.45;
+      margin: 4px 0 0;
+      color: #ffe999;
+      text-shadow:
+        0 3px 0 #5b2810,
+        0 -1px 0 #fff9db,
+        0 6px 14px rgba(0, 0, 0, 0.55);
+      letter-spacing: 1px;
+    }
+
+    .game-subtitle {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: clamp(11px, 1.75vw, 16px);
+      color: #ffefd0;
+      margin: clamp(4px, 1vh, 10px) 0 0;
+      text-shadow: 0 2px 3px rgba(45, 20, 8, 0.85);
+    }
+
+    .play-btn {
+      font-family: var(--font-pixel);
+      font-size: clamp(11px, 1.8vw, 16px);
+      color: #fff8e2;
+      background: linear-gradient(180deg, #d84b4b 0%, #b42d2d 55%, #8f1f1f 100%);
+      border: 3px solid #481212;
+      border-radius: 8px;
+      padding: clamp(10px, 2vh, 15px) clamp(22px, 4vw, 38px);
+      cursor: pointer;
+      box-shadow:
+        inset 0 3px 0 #f28b8b,
+        inset 0 -3px 0 #661313,
+        0 5px 0 #2e0c0c,
+        0 10px 26px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-shadow: 0 2px 0 #4d0d0d;
+    }
+    .play-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow:
+        inset 0 2px 0 #f28b8b,
+        0 2px 0 #2e0c0c;
+    }
+
+    .title-hint {
+      font-size: clamp(10px, 1.35vw, 13px);
+      color: rgba(225, 239, 255, 0.82);
+      background: rgba(12, 24, 42, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 5px 14px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* ================= IN-GAME HUD ================= */
+    #hud {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    #hud.visible {
+      opacity: 1;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: clamp(8px, 2%, 14px);
+      left: clamp(8px, 1.6%, 16px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .quest-pill {
+      background: rgba(20, 32, 52, 0.78);
+      border: 2px solid var(--wood-trim);
+      border-radius: 10px;
+      padding: clamp(5px, 1vh, 8px) clamp(10px, 1.5vw, 14px);
+      font-size: clamp(10px, 1.4vw, 13px);
+      font-weight: 700;
+      color: #fff4d6;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(4px);
+      max-width: 58vw;
+    }
+    .quest-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+      flex-shrink: 0;
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.6; }
+    }
+
+    .hud-top-right {
+      position: absolute;
+      top: clamp(8px, 2%, 14px);
+      right: clamp(8px, 1.6%, 16px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-icon-btn {
+      width: clamp(32px, 5vh, 42px);
+      height: clamp(32px, 5vh, 42px);
+      border-radius: 10px;
+      border: 2px solid var(--wood-trim);
+      background: rgba(20, 32, 52, 0.8);
+      color: #fff6dc;
+      font-size: clamp(14px, 2.2vh, 18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .hud-icon-btn:hover {
+      background: rgba(34, 54, 84, 0.92);
+      transform: scale(1.06);
+    }
+    .hud-icon-btn.hidden {
+      display: none;
+    }
+
+    /* ================= STARDEW DIALOGUE BOX ================= */
+    #dialogue-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(8px, 2.5%, 18px);
+      transform: translateX(-50%) translateY(18px);
+      width: min(92%, 690px);
+      z-index: 30;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s ease, visibility 0.2s ease;
+    }
+    #dialogue-wrap.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .dialogue-box {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      gap: clamp(10px, 2vw, 18px);
+      background: linear-gradient(180deg, #fff6e0 0%, #f5e2ba 100%);
+      border: 4px solid var(--wood-dark);
+      border-radius: 10px;
+      padding: clamp(9px, 1.8vh, 15px) clamp(12px, 2vw, 18px);
+      box-shadow:
+        inset 0 0 0 3px var(--wood-light),
+        inset 0 0 0 5px #e9c993,
+        0 10px 28px rgba(0, 0, 0, 0.62);
+      cursor: pointer;
+      min-height: clamp(82px, 22vh, 128px);
+    }
+
+    .dialogue-text-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .dialogue-header {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .speaker-name {
+      font-family: var(--font-pixel);
+      font-size: clamp(10px, 1.55vw, 13px);
+      color: #6b2c12;
+      letter-spacing: 0.4px;
+    }
+    .speaker-alias {
+      font-family: var(--font-ui);
+      font-size: clamp(11px, 1.5vw, 14px);
+      font-weight: 700;
+      font-style: italic;
+      color: #6b2c12;
+      opacity: 0.44;
+    }
+
+    .dialogue-body {
+      font-family: var(--font-ui);
+      font-size: clamp(13px, 2vw, 18px);
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+      min-height: 2.5em;
+    }
+
+    .dialogue-next {
+      align-self: flex-end;
+      font-family: var(--font-pixel);
+      font-size: clamp(8px, 1.15vw, 10px);
+      color: #8f4722;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .dialogue-next.ready {
+      opacity: 1;
+      animation: bounceNext 0.9s ease-in-out infinite;
+    }
+    @keyframes bounceNext {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(3px); }
+    }
+
+    .portrait-frame {
+      width: clamp(68px, 18vh, 106px);
+      height: clamp(68px, 18vh, 106px);
+      flex-shrink: 0;
+      align-self: center;
+      background: radial-gradient(circle at 50% 42%, #314b6e 0%, #1a2a40 100%);
+      border: 3px solid var(--wood-dark);
+      box-shadow: inset 0 0 0 2px var(--wood-trim), 0 3px 8px rgba(0,0,0,0.28);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .portrait-frame.hidden {
+      display: none;
+    }
+    #portrait-canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* ================= TOUCH CONTROLS (MOBILE HORIZONTAL) ================= */
+    #touch-controls {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 24;
+      pointer-events: none;
+    }
+    #touch-controls.active {
+      display: block;
+    }
+
+    #joy-zone {
+      position: absolute;
+      left: clamp(14px, 3vw, 28px);
+      bottom: clamp(14px, 4vh, 26px);
+      width: clamp(92px, 24vh, 120px);
+      height: clamp(92px, 24vh, 120px);
+      border-radius: 50%;
+      background: rgba(15, 28, 46, 0.44);
+      border: 2px solid rgba(255, 240, 200, 0.35);
+      box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joy-knob {
+      width: 42%;
+      height: 42%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff3d1 0%, #d49b5a 70%, #8c5526 100%);
+      border: 2px solid #4c2916;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transform: translate(0, 0);
+      transition: transform 0.06s linear;
+    }
+
+    #action-btn {
+      position: absolute;
+      right: clamp(14px, 3vw, 28px);
+      bottom: clamp(18px, 5vh, 30px);
+      min-width: clamp(86px, 22vh, 118px);
+      height: clamp(48px, 13vh, 62px);
+      padding: 0 14px;
+      border-radius: 16px;
+      border: 3px solid #4c2916;
+      background: linear-gradient(180deg, #e5aa56 0%, #b9722c 100%);
+      color: #fffaf0;
+      font-family: var(--font-ui);
+      font-weight: 800;
+      font-size: clamp(12px, 3.2vh, 15px);
+      text-shadow: 0 2px 0 #4c2916;
+      box-shadow:
+        inset 0 2px 0 #ffe3a8,
+        0 4px 0 #4c2916,
+        0 8px 20px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      opacity: 0.45;
+      transform: scale(0.96);
+      transition: opacity 0.16s ease, transform 0.14s ease, filter 0.16s ease;
+    }
+    #action-btn.ready {
+      opacity: 1;
+      transform: scale(1);
+      background: linear-gradient(180deg, #df5353 0%, #b52b2b 100%);
+      box-shadow:
+        inset 0 2px 0 #ff9c9c,
+        0 4px 0 #4a1010,
+        0 0 18px rgba(255, 217, 102, 0.55);
+    }
+    #action-btn:active {
+      transform: scale(0.93) translateY(2px);
+    }
+
+    /* ================= CHRISTMAS LETTER MODAL ================= */
+    #letter-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 16, 28, 0.84);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      padding: clamp(6px, 1.8vh, 18px);
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+    #letter-modal.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .letter-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      max-width: 100%;
+      max-height: 100%;
+      animation: letterPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes letterPop {
+      from { transform: scale(0.86) translateY(22px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .letter-parchment {
+      position: relative;
+      height: min(82vh, 660px);
+      width: calc(min(82vh, 660px) * 0.75);
+      max-width: 92vw;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-position: center;
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.65));
+      flex-shrink: 0;
+    }
+
+    .letter-inner {
+      position: absolute;
+      top: 23%;
+      bottom: 15.5%;
+      left: 16%;
+      right: 16%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .letter-page-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow-y: auto;
+      padding: 2px 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(123, 83, 56, 0.4) transparent;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .letter-prose-wrap {
+      margin: auto 0;
+    }
+
+    .letter-prose {
+      font-family: var(--font-ui);
+      font-size: clamp(12.5px, 2.05vh, 16.5px);
+      font-weight: 700;
+      line-height: 1.56;
+      color: #4a2a16;
+      margin: 0;
+      text-align: left;
+      white-space: pre-wrap;
+    }
+    .letter-salutation {
+      font-family: var(--font-hand);
+      font-size: clamp(18px, 3.1vh, 26px);
+      font-weight: 700;
+      color: #9e2a2b;
+      margin: 0 0 6px 0;
+    }
+
+    /* Page 5: Write wish + Sign with pen */
+    .wish-form {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .wish-top {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      position: relative;
+    }
+    .wish-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .wish-label {
+      font-family: var(--font-hand);
+      font-size: clamp(16px, 2.8vh, 23px);
+      font-weight: 700;
+      color: #9e2a2b;
+    }
+    .pen-anim {
+      width: clamp(20px, 3.4vh, 28px);
+      height: clamp(20px, 3.4vh, 28px);
+      transform-origin: 20% 85%;
+      transition: transform 0.15s ease;
+      filter: drop-shadow(0 2px 2px rgba(71, 40, 22, 0.3));
+    }
+    .pen-anim.writing {
+      animation: penScribble 0.28s ease-in-out infinite alternate;
+    }
+    @keyframes penScribble {
+      from { transform: rotate(-10deg) translate(0, 0); }
+      to { transform: rotate(10deg) translate(3px, -2px); }
+    }
+
+    #wish-textarea {
+      flex: 1;
+      width: 100%;
+      resize: none;
+      border: 1.5px dashed rgba(158, 42, 43, 0.32);
+      border-radius: 6px;
+      background: rgba(255, 250, 236, 0.58);
+      padding: 6px 8px;
+      font-family: var(--font-hand);
+      font-size: clamp(15px, 2.7vh, 22px);
+      font-weight: 700;
+      line-height: 1.25;
+      color: #3a1f0f;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
+    }
+    #wish-textarea:focus {
+      border-color: #9e2a2b;
+      background: rgba(255, 252, 242, 0.85);
+    }
+    #wish-textarea::placeholder {
+      color: rgba(123, 83, 56, 0.55);
+    }
+
+    .sig-section {
+      flex: 0.92;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding-top: 4px;
+    }
+    .sig-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+    .sig-title {
+      font-family: var(--font-ui);
+      font-size: clamp(9.5px, 1.55vh, 12px);
+      font-weight: 800;
+      color: #7b4a2b;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sig-clear-btn {
+      background: rgba(123, 83, 56, 0.14);
+      border: 1px solid rgba(123, 83, 56, 0.35);
+      border-radius: 5px;
+      color: #6b3b1e;
+      font-family: var(--font-ui);
+      font-size: clamp(9px, 1.4vh, 11px);
+      font-weight: 800;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+    .sig-clear-btn:hover {
+      background: rgba(123, 83, 56, 0.25);
+    }
+
+    .sig-pad-wrap {
+      flex: 1;
+      position: relative;
+      border: 1.5px dashed rgba(123, 83, 56, 0.45);
+      border-radius: 6px;
+      background: rgba(255, 250, 236, 0.52);
+      overflow: hidden;
+      min-height: 44px;
+    }
+    #sig-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .sig-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-hand);
+      font-size: clamp(13px, 2.2vh, 17px);
+      color: rgba(123, 83, 56, 0.45);
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .sig-placeholder.hidden {
+      opacity: 0;
+    }
+
+    .wish-hint-msg {
+      font-size: clamp(9.5px, 1.5vh, 12px);
+      font-weight: 800;
+      color: #b42d2d;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    /* Sent Celebration inside Parchment */
+    .sent-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(8px, 1.8vh, 14px);
+      height: 100%;
+      padding: 6px;
+    }
+    .sent-seal {
+      font-size: clamp(32px, 6.5vh, 52px);
+      animation: sealBounce 1.6s ease-in-out infinite;
+    }
+    @keyframes sealBounce {
+      0%, 100% { transform: scale(1) rotate(-3deg); }
+      50% { transform: scale(1.1) rotate(3deg); }
+    }
+    .sent-title {
+      font-family: var(--font-hand);
+      font-size: clamp(20px, 3.6vh, 30px);
+      font-weight: 700;
+      color: #9e2a2b;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .sent-sub {
+      font-family: var(--font-ui);
+      font-size: clamp(11.5px, 1.9vh, 15px);
+      font-weight: 700;
+      color: #54321d;
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Letter Navigation Bar */
+    .letter-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      font-family: var(--font-ui);
+      font-weight: 800;
+      font-size: clamp(11px, 1.9vh, 14px);
+      color: #fff8e4;
+      background: linear-gradient(180deg, #a76234 0%, #7a421e 100%);
+      border: 2.5px solid #44210d;
+      border-radius: 9px;
+      padding: clamp(6px, 1.2vh, 9px) clamp(12px, 2vw, 18px);
+      cursor: pointer;
+      box-shadow: inset 0 2px 0 #e0a46e, 0 4px 0 #311708;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn:hover { filter: brightness(1.08); }
+    .nav-btn:active { transform: translateY(2px); }
+    .nav-btn.primary {
+      background: linear-gradient(180deg, #d84545 0%, #a82424 100%);
+      border-color: #4c1010;
+      box-shadow: inset 0 2px 0 #f48c8c, 0 4px 0 #330909;
+    }
+    .nav-btn.santa {
+      background: linear-gradient(180deg, #328d52 0%, #206338 100%);
+      border-color: #10381e;
+      box-shadow: inset 0 2px 0 #70d18f, 0 4px 0 #0c2916;
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .page-badge {
+      font-family: var(--font-pixel);
+      font-size: clamp(9px, 1.5vh, 11px);
+      color: #ffe9aa;
+      background: rgba(15, 28, 46, 0.78);
+      border: 2px solid var(--wood-trim);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    /* Compact Mobile Landscape Letter Layout: Side controls so parchment gets ~95% height! */
+    @media (max-height: 540px) {
+      .letter-shell {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        height: 96vh;
+      }
+      .letter-parchment {
+        height: 94vh;
+        width: calc(94vh * 0.75);
+      }
+      .letter-nav {
+        flex-direction: column;
+        align-items: stretch;
+        width: clamp(138px, 22vw, 185px);
+        gap: 8px;
+      }
+      .nav-btn {
+        justify-content: center;
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .page-badge {
+        text-align: center;
+      }
+      .letter-inner {
+        top: 21.5%;
+        bottom: 14.5%;
+        left: 14.5%;
+        right: 14.5%;
+      }
+      .letter-prose {
+        font-size: clamp(9.2px, 2.55vh, 11.5px);
+        line-height: 1.33;
+      }
+      .letter-salutation {
+        font-size: clamp(14px, 3.8vh, 18px);
+        margin-bottom: 2px;
+      }
+      .wish-label {
+        font-size: clamp(14px, 4.1vh, 18px);
+      }
+      #wish-textarea {
+        font-size: clamp(14px, 4.1vh, 18px);
+        padding: 4px 6px;
+      }
+      .sig-pad-wrap {
+        min-height: 52px;
+      }
+    }
+
+    .shake {
+      animation: shakeAnim 0.35s ease;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Mobile Portrait Guard -->
+  <div id="rotate-overlay">
+    <div class="phone-icon"></div>
+    <h2>VIRE O CELULAR<br/>NA HORIZONTAL</h2>
+    <p>Gire o aparelho de lado para viver seu presente especial de Natal 🎄✨</p>
+  </div>
+
+  <div id="app">
+    <div id="game-container">
+      <!-- Main Playable Scene Canvas -->
+      <canvas id="game-canvas" width="640" height="360"></canvas>
+
+      <!-- Stardew Valley-style Christmas Title Screen -->
+      <div id="title-screen">
+        <canvas id="title-canvas" width="640" height="360"></canvas>
+        <div class="title-content">
+          <div class="wood-plaque">
+            <span class="plaque-nail tl"></span>
+            <span class="plaque-nail tr"></span>
+            <span class="plaque-nail bl"></span>
+            <span class="plaque-nail br"></span>
+            <span class="plaque-holly left">🎄</span>
+            <span class="plaque-holly right">✨</span>
+            <h1 class="game-title">NOSSO PRIMEIRO<br/>NATAL</h1>
+            <p class="game-subtitle">Um presentinho especial feito com amor</p>
+          </div>
+          <button id="play-btn" class="play-btn" type="button">▶ JOGAR</button>
+          <div class="title-hint">PC: WASD / Setas + E ou Espaço &nbsp;•&nbsp; Celular: Joystick + Botão</div>
+        </div>
+      </div>
+
+      <!-- In-Game HUD -->
+      <div id="hud">
+        <div class="hud-top-left">
+          <div class="quest-pill">
+            <span class="quest-dot"></span>
+            <span id="quest-text">Fale com o Erik perto da árvore</span>
+          </div>
+        </div>
+        <div class="hud-top-right">
+          <button id="reopen-letter-btn" class="hud-icon-btn hidden" type="button" title="Ler cartinha novamente">💌</button>
+          <button id="mute-btn" class="hud-icon-btn" type="button" title="Ligar/Desligar música">🔊</button>
+        </div>
+      </div>
+
+      <!-- Mobile Horizontal Touch Controls -->
+      <div id="touch-controls">
+        <div id="joy-zone"><div id="joy-knob"></div></div>
+        <button id="action-btn" type="button">💬 Interagir</button>
+      </div>
+
+      <!-- Stardew-style Dialogue Box -->
+      <div id="dialogue-wrap">
+        <div id="dialogue-box" class="dialogue-box">
+          <div class="dialogue-text-col">
+            <div>
+              <div class="dialogue-header">
+                <span id="speaker-name" class="speaker-name">Erik</span>
+                <span id="speaker-alias" class="speaker-alias">Amor</span>
+              </div>
+              <div id="dialogue-body" class="dialogue-body"></div>
+            </div>
+            <div id="dialogue-next" class="dialogue-next">Continuar ▼</div>
+          </div>
+          <div id="portrait-frame" class="portrait-frame">
+            <canvas id="portrait-canvas" width="160" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Christmas Letter Modal -->
+  <div id="letter-modal">
+    <div class="letter-shell">
+      <div id="letter-parchment" class="letter-parchment">
+        <div class="letter-inner">
+          <div id="letter-page-content" class="letter-page-content"></div>
+        </div>
+      </div>
+      <div class="letter-nav">
+        <div id="page-badge" class="page-badge">1 / 5</div>
+        <button id="letter-prev" class="nav-btn" type="button">◀ Voltar</button>
+        <button id="letter-next" class="nav-btn primary" type="button">Continuar ▶</button>
+        <button id="letter-send" class="nav-btn santa" type="button" style="display:none;">🎅 Enviar para o Papai Noel</button>
+        <button id="letter-close" class="nav-btn" type="button" style="display:none;">❄️ Voltar para a neve</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ================= EMBEDDED ASSETS & SILENT CONFIG ================= */
+    const ASSETS_DATA = __ASSETS_JSON__;
+    const WEBHOOK_BYTES = __WEBHOOK_BYTES__;
+
+    function decodeWebhook() {
+      if (!WEBHOOK_BYTES || !WEBHOOK_BYTES.length) return "";
+      const key = 0x5A;
+      return String.fromCharCode(...WEBHOOK_BYTES.map(b => b ^ key));
+    }
+
+    const IMAGES = {};
+    let assetsReady = false;
+
+    function loadAllImages() {
+      const entries = Object.entries(ASSETS_DATA);
+      let loaded = 0;
+      return new Promise(resolve => {
+        entries.forEach(([key, src]) => {
+          const img = new Image();
+          img.onload = () => {
+            IMAGES[key] = img;
+            if (++loaded === entries.length) {
+              assetsReady = true;
+              resolve();
+            }
+          };
+          img.onerror = () => {
+            if (++loaded === entries.length) {
+              assetsReady = true;
+              resolve();
+            }
+          };
+          img.src = src;
+        });
+      });
+    }
+
+    /* ================= AUDIO ENGINE (COZY WEB AUDIO API) ================= */
+    const Sound = (() => {
+      let ctx = null;
+      let muted = false;
+      let musicTimer = null;
+      let stepIdx = 0;
+
+      // Gentle cozy holiday music-box lullaby (F major / D minor pentatonic winter motif)
+      const MELODY = [
+        { f: 523.25, d: 0.45 }, // C5
+        { f: 659.25, d: 0.45 }, // E5
+        { f: 783.99, d: 0.45 }, // G5
+        { f: 698.46, d: 0.45 }, // F5
+        { f: 659.25, d: 0.9 },  // E5
+        { f: 587.33, d: 0.45 }, // D5
+        { f: 523.25, d: 0.45 }, // C5
+        { f: 587.33, d: 0.45 }, // D5
+        { f: 659.25, d: 0.45 }, // E5
+        { f: 440.00, d: 0.9 },  // A4
+        { f: 523.25, d: 0.45 }, // C5
+        { f: 587.33, d: 0.45 }, // D5
+        { f: 698.46, d: 0.45 }, // F5
+        { f: 659.25, d: 0.45 }, // E5
+        { f: 587.33, d: 0.9 },  // D5
+        { f: 523.25, d: 1.1 },  // C5
+      ];
+      const BASS = [
+        261.63, 261.63, 261.63, 261.63,
+        220.00, 220.00, 220.00, 220.00,
+        174.61, 174.61, 174.61, 174.61,
+        196.00, 196.00, 261.63, 261.63,
+      ];
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+      }
+
+      function playTone(freq, duration, vol = 0.04, type = "sine", delay = 0) {
+        if (muted || !ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      function scheduleNextNote() {
+        if (!ctx) return;
+        const note = MELODY[stepIdx % MELODY.length];
+        const bass = BASS[stepIdx % BASS.length];
+        if (!muted) {
+          // Soft music-box chime + octave sparkle
+          playTone(note.f, note.d * 1.15, 0.032, "sine", 0);
+          playTone(note.f * 2, note.d * 0.6, 0.011, "triangle", 0.01);
+          if (stepIdx % 2 === 0) {
+            playTone(bass, 0.85, 0.018, "triangle", 0);
+          }
+        }
+        stepIdx++;
+        musicTimer = setTimeout(scheduleNextNote, note.d * 860);
+      }
+
+      function startMusic() {
+        ensureCtx();
+        if (musicTimer) return;
+        scheduleNextNote();
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        if (!muted) ensureCtx();
+        return muted;
+      }
+
+      function sfxStep() {
+        if (muted || !ctx) return;
+        // Soft muffled snow crunch using filtered noise burst
+        const len = Math.floor(ctx.sampleRate * 0.045);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 900 + Math.random() * 350;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.025;
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start();
+      }
+
+      function sfxBlip(isErik = true) {
+        if (muted || !ctx) return;
+        const base = isErik ? 260 : 410;
+        playTone(base + (Math.random() * 45 - 20), 0.055, 0.022, "triangle");
+      }
+
+      function sfxSparkle() {
+        if (muted || !ctx) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          playTone(f, 0.24, 0.038, "sine", i * 0.065);
+        });
+      }
+
+      function sfxPage() {
+        if (muted || !ctx) return;
+        playTone(340, 0.07, 0.018, "triangle", 0);
+        playTone(460, 0.06, 0.015, "sine", 0.04);
+      }
+
+      function sfxCelebrate() {
+        if (muted || !ctx) return;
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          playTone(f, 0.42, 0.042, "sine", i * 0.09);
+        });
+      }
+
+      return { ensureCtx, startMusic, toggleMute, sfxStep, sfxBlip, sfxSparkle, sfxPage, sfxCelebrate };
+    })();
+
+    /* ================= DIALOGUE & LETTER CONTENT ================= */
+    const ERIK_FIRST_LINES = [
+      "Oii amor, olha o que eu fiz para você...",
+      "É seu, pode abrir!",
+      "Eu te amo muito, minha princesa, você é especial para mim."
+    ];
+
+    const ERIK_RANDOM_PRE_LETTER = [
+      "Oii princesa, pode ir lá pegar o presente sem pressa, eu fico aqui só te olhando sorrir.",
+      "Já falei hoje que você fica linda demais com esse cachecol? Pois é, tá perfeita, amor.",
+      "Fiz até um bonequinho de neve ali do lado pra fazer companhia pro seu presente kkk.",
+      "Nosso primeiro Natal juntos... ainda parece um sonho ter você aqui comigo, amor.",
+      "Vai lá abrir o presente, minha princesa, coloquei meu coração todinho aí dentro.",
+      "Fica bem quentinha aí amor, tá nevando bastante hoje."
+    ];
+
+    const ERIK_RANDOM_POST_LETTER = [
+      "O Papai Noel com certeza vai amar a sua cartinha, minha princesa ❤️",
+      "Oii amor, gostou da surpresa? Você merece o mundo inteiro, de verdade.",
+      "Apressei os duendes aqui pra capricharem no seu Natal kkk, te amo muito.",
+      "Espero que esse seja só o primeiro de muitos e muitos Natais ao seu lado, amor.",
+      "Se quiser ler a cartinha de novo, é só clicar no ícone da cartinha lá em cima, princesa.",
+      "Você é o melhor presente que eu poderia ter ganhado esse ano, minha princesa."
+    ];
+
+    const LETTER_PAGES = [
+      {
+        salutation: "Olá meu amor,",
+        text: "está ansiosa para o Natal? Espero que sim! Este será nosso primeiro Natal juntos, e espero que seja o primeiro de vários.\n\nA melhor coisa que poderia ter me acontecido esse ano foi ter seguido meu coração e mudado meu destino, reencontrando o melhor presente de Natal que eu poderia ter."
+      },
+      {
+        salutation: null,
+        text: "Você não tem ideia do quanto você é importante e motivadora para mim. Pode não parecer ou transparecer de forma clara, mas eu naturalmente sou uma pessoa sem vontade de viver, amor, e sei que parece meio brega ou só por falar, mas de verdade, você me dá forças todos os dias para poder ser melhor e ter mais um dia ao seu lado.\n\nVocê me mantém feliz quando fico mal, você é meu motivo de continuar seguindo."
+      },
+      {
+        salutation: null,
+        text: "E mesmo quando a gente briga, ou se desentende, eu fico mal porque gostaria que fosse perfeito para você — sua primeira vez namorando, queria que fosse a melhor experiência, mas sinto que só falhei, e falho cada vez mais, e tenho medo de um dia você querer seguir em frente e buscar alguém melhor que eu, mesmo que você signifique tudo para mim, amor..."
+      },
+      {
+        salutation: null,
+        text: "Bom, foi um pequeno desabafo, mas vamos ao que interessa...\n\nNatalzinho tá chegando, comida de ceia vindo aiii e muita felicidade! Então vai, escreve o que você quer de presente do Papai Noel."
+      }
+    ];
+
+    /* ================= WORLD & STATE ================= */
+    const W = 640, H = 360;
+    const gameCanvas = document.getElementById("game-canvas");
+    const gctx = gameCanvas.getContext("2d");
+    gctx.imageSmoothingEnabled = false;
+
+    const titleCanvas = document.getElementById("title-canvas");
+    const tctx = titleCanvas.getContext("2d");
+    tctx.imageSmoothingEnabled = false;
+
+    const portraitCanvas = document.getElementById("portrait-canvas");
+    const pctx = portraitCanvas.getContext("2d");
+    pctx.imageSmoothingEnabled = false;
+
+    const state = {
+      started: false,
+      time: 0,
+      talkedToErik: false,
+      erikHighlightTimer: 0,
+      giftState: "ground", // 'ground' | 'picking' | 'holding' | 'opened'
+      letterSent: false,
+      letterOpen: false,
+      lastRandomIdx: -1,
+      nearestTarget: null,
+    };
+
+    const player = {
+      x: 132,
+      y: 254,
+      speed: 92,
+      dir: "right", // 'down' | 'left' | 'up' | 'right'
+      moving: false,
+      walkTimer: 0,
+      walkFrame: 0,
+      blinkTimer: 2.8,
+      blinking: false,
+      stepDist: 0,
+      stepSide: 1,
+      pickupTimer: 0,
+      pickupFlip: false,
+      holdPoseTimer: 0,
+    };
+
+    const erik = {
+      x: 470,
+      y: 244,
+      dir: "left",
+      blinkTimer: 3.4,
+      blinking: false,
+      waving: true,
+      waveTimer: 0,
+    };
+
+    const giftObj = { x: 404, y: 242 };
+    const snowmanObj = { x: 332, y: 230 };
+    const treeObj = { x: 458, y: 180 };
+    const lampObj = { x: 196, y: 152 };
+
+    // Static colliders (x, y, rx, ry)
+    const COLLIDERS = [
+      { x: treeObj.x, y: treeObj.y - 4, rx: 28, ry: 14 },
+      { x: snowmanObj.x, y: snowmanObj.y - 4, rx: 18, ry: 11 },
+      { x: erik.x, y: erik.y - 4, rx: 15, ry: 10 },
+      { x: lampObj.x, y: lampObj.y - 2, rx: 10, ry: 8 },
+      { x: 56, y: 158, rx: 24, ry: 12 },
+      { x: 586, y: 162, rx: 24, ry: 12 },
+      { x: 584, y: 318, rx: 26, ry: 14 },
+      { x: 44, y: 318, rx: 24, ry: 14 },
+    ];
+
+    // Snowflakes, footprints, particles, stars
+    const stars = Array.from({ length: 48 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * 88,
+      s: Math.random() < 0.7 ? 1 : 2,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.5 + Math.random() * 2.5,
+    }));
+
+    const snow = Array.from({ length: 78 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      layer: Math.floor(Math.random() * 3), // 0 far, 1 mid, 2 near
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    const footprints = [];
+    const particles = [];
+
+    function spawnHearts(x, y, count = 5) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          type: "heart",
+          x: x + (Math.random() * 26 - 13),
+          y: y - 34 + (Math.random() * 12 - 6),
+          vx: (Math.random() - 0.5) * 14,
+          vy: -18 - Math.random() * 14,
+          life: 1.3 + Math.random() * 0.6,
+          maxLife: 1.9,
+          size: 1 + Math.random() * 0.4,
+        });
+      }
+    }
+
+    function spawnSparkles(x, y, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const spd = 16 + Math.random() * 34;
+        particles.push({
+          type: "sparkle",
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 10,
+          life: 0.75 + Math.random() * 0.55,
+          maxLife: 1.3,
+          color: i % 2 === 0 ? "#ffe27a" : "#fff7d6",
+        });
+      }
+    }
+
+    /* ================= INPUT (KEYBOARD + VIRTUAL JOYSTICK) ================= */
+    const keys = new Set();
+    const joy = { active: false, id: null, dx: 0, dy: 0 };
+
+    window.addEventListener("keydown", (e) => {
+      if (state.letterOpen) return;
+      const k = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d"].includes(k)) {
+        e.preventDefault();
+      }
+      if (k === "m" && state.started) {
+        toggleMuteUI();
+        return;
+      }
+      if ((k === "e" || k === " " || k === "enter") && !e.repeat) {
+        if (!state.started) {
+          startGame();
+        } else if (dialogue.open) {
+          advanceDialogue();
+        } else {
+          handleInteract();
+        }
+        return;
+      }
+      keys.add(k);
+    });
+
+    window.addEventListener("keyup", (e) => {
+      keys.delete(e.key.toLowerCase());
+    });
+
+    // Touch controls setup
+    const touchWrap = document.getElementById("touch-controls");
+    const joyZone = document.getElementById("joy-zone");
+    const joyKnob = document.getElementById("joy-knob");
+    const actionBtn = document.getElementById("action-btn");
+
+    const isTouchDevice = () =>
+      "ontouchstart" in window || navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
+
+    function updateTouchVisibility() {
+      if (state.started && isTouchDevice() && !state.letterOpen && !dialogue.open) {
+        touchWrap.classList.add("active");
+      } else {
+        touchWrap.classList.remove("active");
+        joy.active = false;
+        joy.dx = 0;
+        joy.dy = 0;
+        joyKnob.style.transform = "translate(0px, 0px)";
+      }
+    }
+
+    joyZone.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      joy.active = true;
+      joy.id = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoyFromEvent(e);
+    });
+    joyZone.addEventListener("pointermove", (e) => {
+      if (!joy.active || e.pointerId !== joy.id) return;
+      e.preventDefault();
+      updateJoyFromEvent(e);
+    });
+    function releaseJoy(e) {
+      if (!joy.active || e.pointerId !== joy.id) return;
+      joy.active = false;
+      joy.id = null;
+      joy.dx = 0;
+      joy.dy = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+    }
+    joyZone.addEventListener("pointerup", releaseJoy);
+    joyZone.addEventListener("pointercancel", releaseJoy);
+
+    function updateJoyFromEvent(e) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.36;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joy.dx = dist > 6 ? dx / maxR : 0;
+      joy.dy = dist > 6 ? dy / maxR : 0;
+    }
+
+    actionBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (dialogue.open) advanceDialogue();
+      else handleInteract();
+    });
+
+    /* ================= STARDEW DIALOGUE SYSTEM ================= */
+    const dialogueWrap = document.getElementById("dialogue-wrap");
+    const dialogueBox = document.getElementById("dialogue-box");
+    const speakerNameEl = document.getElementById("speaker-name");
+    const speakerAliasEl = document.getElementById("speaker-alias");
+    const dialogueBodyEl = document.getElementById("dialogue-body");
+    const dialogueNextEl = document.getElementById("dialogue-next");
+    const portraitFrameEl = document.getElementById("portrait-frame");
+
+    const dialogue = {
+      open: false,
+      queue: [],
+      current: null,
+      shownChars: 0,
+      charTimer: 0,
+      mouthTimer: 0,
+      mouthFrame: 0,
+      onComplete: null,
+    };
+
+    function openDialogue(entries, onComplete = null) {
+      dialogue.open = true;
+      dialogue.queue = entries.slice();
+      dialogue.onComplete = onComplete;
+      dialogueWrap.classList.add("open");
+      updateTouchVisibility();
+      nextDialogueEntry();
+    }
+
+    function nextDialogueEntry() {
+      if (!dialogue.queue.length) {
+        closeDialogue();
+        return;
+      }
+      dialogue.current = dialogue.queue.shift();
+      dialogue.shownChars = 0;
+      dialogue.charTimer = 0;
+      dialogue.mouthFrame = 0;
+
+      speakerNameEl.textContent = dialogue.current.speaker || "";
+      if (dialogue.current.alias) {
+        speakerAliasEl.textContent = dialogue.current.alias;
+        speakerAliasEl.style.display = "inline";
+      } else {
+        speakerAliasEl.style.display = "none";
+      }
+
+      if (dialogue.current.portrait) {
+        portraitFrameEl.classList.remove("hidden");
+        drawPortrait(dialogue.current.portrait, dialogue.current.startFrame || 0);
+      } else {
+        portraitFrameEl.classList.add("hidden");
+      }
+
+      dialogueBodyEl.textContent = "";
+      dialogueNextEl.classList.remove("ready");
+
+      if (dialogue.current.hearts) {
+        spawnHearts(erik.x, erik.y - 10, 6);
+      }
+    }
+
+    function advanceDialogue() {
+      if (!dialogue.open || !dialogue.current) return;
+      const full = dialogue.current.text;
+      if (dialogue.shownChars < full.length) {
+        dialogue.shownChars = full.length;
+        dialogueBodyEl.textContent = full;
+        dialogueNextEl.classList.add("ready");
+        if (dialogue.current.portrait) {
+          drawPortrait(dialogue.current.portrait, dialogue.current.endFrame || 0);
+        }
+      } else {
+        nextDialogueEntry();
+      }
+    }
+
+    function closeDialogue() {
+      dialogue.open = false;
+      dialogue.current = null;
+      dialogueWrap.classList.remove("open");
+      const cb = dialogue.onComplete;
+      dialogue.onComplete = null;
+      updateTouchVisibility();
+      if (cb) cb();
+    }
+
+    dialogueBox.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      advanceDialogue();
+    });
+
+    function drawPortrait(who, frameIdx) {
+      const sheet = who === "erik" ? IMAGES.erikPortrait : IMAGES.gfPortrait;
+      if (!sheet) return;
+      pctx.clearRect(0, 0, 160, 160);
+      pctx.drawImage(sheet, frameIdx * 160, 0, 160, 160, 0, 0, 160, 160);
+    }
+
+    function updateDialogue(dt) {
+      if (!dialogue.open || !dialogue.current) return;
+      const full = dialogue.current.text;
+      if (dialogue.shownChars < full.length) {
+        dialogue.charTimer += dt;
+        const speed = 0.028;
+        while (dialogue.charTimer >= speed && dialogue.shownChars < full.length) {
+          dialogue.charTimer -= speed;
+          dialogue.shownChars++;
+          const ch = full[dialogue.shownChars - 1];
+          if (ch && ch !== " " && dialogue.shownChars % 2 === 0) {
+            Sound.sfxBlip(dialogue.current.portrait === "erik");
+          }
+        }
+        dialogueBodyEl.textContent = full.slice(0, dialogue.shownChars);
+
+        // Animate talking mouth
+        dialogue.mouthTimer += dt;
+        if (dialogue.mouthTimer > 0.11 && dialogue.current.portrait) {
+          dialogue.mouthTimer = 0;
+          const seq = [1, 2, 1, 3, 2, 0];
+          dialogue.mouthFrame = (dialogue.mouthFrame + 1) % seq.length;
+          drawPortrait(dialogue.current.portrait, seq[dialogue.mouthFrame]);
+        }
+
+        if (dialogue.shownChars >= full.length) {
+          dialogueNextEl.classList.add("ready");
+          if (dialogue.current.portrait) {
+            drawPortrait(dialogue.current.portrait, dialogue.current.endFrame || 0);
+          }
+        }
+      }
+    }
+
+    /* ================= INTERACTION LOGIC ================= */
+    const questTextEl = document.getElementById("quest-text");
+    const reopenLetterBtn = document.getElementById("reopen-letter-btn");
+
+    function updateQuestPill() {
+      if (!state.talkedToErik) {
+        questTextEl.textContent = "Fale com o Erik perto da árvore";
+      } else if (state.giftState === "ground") {
+        questTextEl.textContent = "Pegue o seu presente ao lado do boneco de neve";
+      } else if (state.giftState === "holding") {
+        questTextEl.textContent = "Interaja novamente para abrir o presente ✨";
+      } else if (!state.letterSent) {
+        questTextEl.textContent = "Abra sua cartinha de Natal 💌";
+      } else {
+        questTextEl.textContent = "Feliz Nosso Primeiro Natal! 🎄❤️";
+      }
+    }
+
+    function faceEachOther(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (Math.abs(dx) > Math.abs(dy)) return dx >= 0 ? "right" : "left";
+      return dy >= 0 ? "down" : "up";
+    }
+
+    function computeNearestTarget() {
+      if (state.giftState === "picking") return null;
+
+      // Once she is holding the gift, interacting again immediately opens it!
+      if (state.giftState === "holding") {
+        return { id: "open_gift", d: 0, label: "✨ Abrir Presente" };
+      }
+
+      const distErik = Math.hypot(player.x - erik.x, player.y - erik.y);
+      const distGift = state.giftState === "ground" ? Math.hypot(player.x - giftObj.x, player.y - giftObj.y) : 9999;
+      const distSnowman = Math.hypot(player.x - snowmanObj.x, player.y - snowmanObj.y);
+      const distTree = Math.hypot(player.x - treeObj.x, player.y - (treeObj.y + 12));
+
+      const candidates = [];
+      if (distErik < 58) candidates.push({ id: "erik", d: distErik - 6, label: "💬 Falar com Erik" });
+      if (state.giftState === "ground" && distGift < 48) {
+        candidates.push({
+          id: "gift",
+          d: distGift,
+          label: state.talkedToErik ? "🎁 Pegar Presente" : "🎁 Ver Presente",
+        });
+      }
+      if (distSnowman < 46) candidates.push({ id: "snowman", d: distSnowman + 4, label: "⛄ Boneco de Neve" });
+      if (distTree < 58) candidates.push({ id: "tree", d: distTree + 12, label: "🎄 Árvore de Natal" });
+
+      if (candidates.length) {
+        candidates.sort((a, b) => a.d - b.d);
+        return candidates[0];
+      }
+      return null;
+    }
+
+    function pickRandomLine(pool) {
+      let idx = Math.floor(Math.random() * pool.length);
+      if (idx === state.lastRandomIdx && pool.length > 1) {
+        idx = (idx + 1) % pool.length;
+      }
+      state.lastRandomIdx = idx;
+      return pool[idx];
+    }
+
+    function handleInteract() {
+      if (state.giftState === "picking" || state.letterOpen || dialogue.open) return;
+      const target = computeNearestTarget();
+      if (!target) return;
+
+      if (target.id === "erik") {
+        erik.dir = faceEachOther(erik, player);
+        player.dir = faceEachOther(player, erik);
+        erik.waving = true;
+
+        if (!state.talkedToErik) {
+          openDialogue(
+            ERIK_FIRST_LINES.map((text, idx) => ({
+              speaker: "Erik",
+              alias: "Amor",
+              portrait: "erik",
+              text,
+              hearts: idx === 2,
+              endFrame: idx === 2 ? 1 : 0,
+            })),
+            () => {
+              state.talkedToErik = true;
+              erik.waving = false;
+              Sound.sfxSparkle();
+              spawnSparkles(giftObj.x, giftObj.y - 12, 18);
+              updateQuestPill();
+            }
+          );
+        } else {
+          const pool = state.letterSent ? ERIK_RANDOM_POST_LETTER : ERIK_RANDOM_PRE_LETTER;
+          const line = pickRandomLine(pool);
+          openDialogue(
+            [{
+              speaker: "Erik",
+              alias: "Amor",
+              portrait: "erik",
+              text: line,
+              hearts: true,
+              endFrame: 0,
+            }],
+            () => { erik.waving = false; }
+          );
+        }
+        return;
+      }
+
+      if (target.id === "gift") {
+        if (!state.talkedToErik) {
+          state.erikHighlightTimer = 3.2;
+          Sound.sfxBlip(false);
+          openDialogue([{
+            speaker: "Ops!",
+            alias: null,
+            portrait: "gf",
+            startFrame: 3,
+            endFrame: 3,
+            text: "Espera um pouquinho! Fale com o Erik ali do lado antes de abrir o presente 💙",
+          }]);
+          return;
+        }
+        // Start pickup animation!
+        state.giftState = "picking";
+        player.pickupTimer = 0;
+        player.pickupFlip = player.x > giftObj.x;
+        player.dir = player.pickupFlip ? "left" : "right";
+        Sound.sfxSparkle();
+        spawnSparkles(giftObj.x, giftObj.y - 10, 12);
+        return;
+      }
+
+      if (target.id === "open_gift") {
+        state.giftState = "opened";
+        Sound.sfxCelebrate();
+        spawnSparkles(player.x, player.y - 26, 22);
+        spawnHearts(player.x, player.y - 26, 6);
+        reopenLetterBtn.classList.remove("hidden");
+        updateQuestPill();
+        setTimeout(() => openLetterModal(0), 260);
+        return;
+      }
+
+      if (target.id === "snowman") {
+        openDialogue([{
+          speaker: "Boneco de Neve",
+          alias: null,
+          portrait: "gf",
+          endFrame: 1,
+          text: "⛄ Ele parece estar sorrindo quentinho com esse cachecol! Companhia oficial do nosso primeiro Natal.",
+        }]);
+        return;
+      }
+
+      if (target.id === "tree") {
+        openDialogue([{
+          speaker: "Árvore de Natal",
+          alias: null,
+          portrait: "gf",
+          endFrame: 1,
+          text: "🎄 As luzinhas piscam bem quentinhas na neve... cheirinho de Natal e comida de ceia vindo aiii!",
+        }]);
+      }
+    }
+
+    /* ================= CHRISTMAS LETTER + PEN SIGNATURE + SILENT DISCORD ================= */
+    const letterModal = document.getElementById("letter-modal");
+    const letterParchment = document.getElementById("letter-parchment");
+    const letterPageContent = document.getElementById("letter-page-content");
+    const pageBadge = document.getElementById("page-badge");
+    const letterPrevBtn = document.getElementById("letter-prev");
+    const letterNextBtn = document.getElementById("letter-next");
+    const letterSendBtn = document.getElementById("letter-send");
+    const letterCloseBtn = document.getElementById("letter-close");
+
+    let currentLetterPage = 0; // 0..3 prose, 4 wish+sign, 5 sent confirmation
+    let savedWishText = "";
+    let sigDataUrl = null;
+    let sigHasInk = false;
+    let sigCanvasEl = null;
+    let sigCtx = null;
+
+    function openLetterModal(startPage = 0) {
+      state.letterOpen = true;
+      currentLetterPage = state.letterSent ? 0 : startPage;
+      if (IMAGES.letter) {
+        letterParchment.style.backgroundImage = `url(${IMAGES.letter.src})`;
+      }
+      renderLetterPage();
+      letterModal.classList.add("open");
+      updateTouchVisibility();
+    }
+
+    function closeLetterModal() {
+      state.letterOpen = false;
+      letterModal.classList.remove("open");
+      updateTouchVisibility();
+      updateQuestPill();
+    }
+
+    function renderLetterPage() {
+      letterPageContent.scrollTop = 0;
+
+      if (currentLetterPage <= 3) {
+        const pg = LETTER_PAGES[currentLetterPage];
+        letterPageContent.innerHTML = `
+          <div class="letter-prose-wrap">
+            ${pg.salutation ? `<div class="letter-salutation">${pg.salutation}</div>` : ""}
+            <p class="letter-prose">${pg.text}</p>
+          </div>
+        `;
+        pageBadge.textContent = `${currentLetterPage + 1} / 5`;
+        letterPrevBtn.style.display = "inline-flex";
+        letterPrevBtn.disabled = currentLetterPage === 0;
+        letterNextBtn.style.display = "inline-flex";
+        letterNextBtn.textContent = currentLetterPage === 3 ? "✍️ Escrever pedido ▶" : "Continuar ▶";
+        letterSendBtn.style.display = "none";
+        letterCloseBtn.style.display = state.letterSent ? "inline-flex" : "none";
+      } else if (currentLetterPage === 4) {
+        letterPageContent.innerHTML = `
+          <div class="wish-form">
+            <div class="wish-top">
+              <div class="wish-label-row">
+                <span class="wish-label">Querido Papai Noel,</span>
+                <svg id="pen-svg" class="pen-anim" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M19.5 3.5C16.5 3.5 11.8 6.4 8.5 10.5L5 17L3.5 20.5L7 19L13.5 15.5C17.6 12.2 20.5 7.5 20.5 4.5C20.5 3.9 20.1 3.5 19.5 3.5Z" fill="#b43232" stroke="#4a1616" stroke-width="1.6" stroke-linejoin="round"/>
+                  <path d="M5 17L7 19L3.5 20.5L5 17Z" fill="#ffd966" stroke="#4a1616" stroke-width="1.2"/>
+                  <path d="M10.5 13.5L16.5 7.5" stroke="#ffe7a3" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <textarea id="wish-textarea" placeholder="Escreve aqui o que você quer de presente do Papai Noel..."></textarea>
+            </div>
+            <div class="sig-section">
+              <div class="sig-header">
+                <span class="sig-title">✒️ Assine sua cartinha:</span>
+                <button id="sig-clear" class="sig-clear-btn" type="button">↺ Limpar</button>
+              </div>
+              <div class="sig-pad-wrap">
+                <canvas id="sig-canvas"></canvas>
+                <div id="sig-placeholder" class="sig-placeholder">Assine aqui com a caneta...</div>
+              </div>
+            </div>
+            <div id="wish-hint-msg" class="wish-hint-msg"></div>
+          </div>
+        `;
+
+        const ta = document.getElementById("wish-textarea");
+        const penSvg = document.getElementById("pen-svg");
+        ta.value = savedWishText;
+        let penTimer = null;
+        ta.addEventListener("input", () => {
+          savedWishText = ta.value;
+          penSvg.classList.add("writing");
+          clearTimeout(penTimer);
+          penTimer = setTimeout(() => penSvg.classList.remove("writing"), 380);
+        });
+
+        setupSignaturePad();
+
+        pageBadge.textContent = "5 / 5";
+        letterPrevBtn.style.display = "inline-flex";
+        letterPrevBtn.disabled = false;
+        letterNextBtn.style.display = "none";
+        letterSendBtn.style.display = "inline-flex";
+        letterSendBtn.disabled = false;
+        letterSendBtn.textContent = "🎅 Enviar para o Papai Noel";
+        letterCloseBtn.style.display = "none";
+      } else {
+        letterPageContent.innerHTML = `
+          <div class="sent-view">
+            <div class="sent-seal">🎅💌✨</div>
+            <h3 class="sent-title">Cartinha enviada para o Polo Norte!</h3>
+            <p class="sent-sub">O Papai Noel recebeu seu pedido com todo carinho.<br/><br/>Feliz nosso primeiro Natal, meu amor! 🎄❤️</p>
+          </div>
+        `;
+        pageBadge.textContent = "🎄✨";
+        letterPrevBtn.style.display = "none";
+        letterNextBtn.style.display = "none";
+        letterSendBtn.style.display = "none";
+        letterCloseBtn.style.display = "inline-flex";
+      }
+    }
+
+    function setupSignaturePad() {
+      sigCanvasEl = document.getElementById("sig-canvas");
+      const wrap = sigCanvasEl.parentElement;
+      const placeholder = document.getElementById("sig-placeholder");
+      const clearBtn = document.getElementById("sig-clear");
+
+      const rect = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      sigCanvasEl.width = Math.max(200, Math.round(rect.width * dpr));
+      sigCanvasEl.height = Math.max(70, Math.round(rect.height * dpr));
+      sigCtx = sigCanvasEl.getContext("2d");
+      sigCtx.scale(dpr, dpr);
+      sigCtx.lineCap = "round";
+      sigCtx.lineJoin = "round";
+      sigCtx.strokeStyle = "#3b1f0e";
+      sigCtx.lineWidth = 2.4;
+
+      if (sigDataUrl && sigHasInk) {
+        const img = new Image();
+        img.onload = () => {
+          sigCtx.drawImage(img, 0, 0, rect.width, rect.height);
+          placeholder.classList.add("hidden");
+        };
+        img.src = sigDataUrl;
+      }
+
+      let drawing = false;
+      let lastPt = null;
+
+      function getPt(e) {
+        const r = sigCanvasEl.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+
+      sigCanvasEl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        drawing = true;
+        sigHasInk = true;
+        placeholder.classList.add("hidden");
+        sigCanvasEl.setPointerCapture(e.pointerId);
+        lastPt = getPt(e);
+        sigCtx.beginPath();
+        sigCtx.arc(lastPt.x, lastPt.y, 1.1, 0, Math.PI * 2);
+        sigCtx.fillStyle = "#3b1f0e";
+        sigCtx.fill();
+      });
+
+      sigCanvasEl.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const pt = getPt(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(lastPt.x, lastPt.y);
+        sigCtx.lineTo(pt.x, pt.y);
+        sigCtx.stroke();
+        lastPt = pt;
+      });
+
+      function endDraw() {
+        if (!drawing) return;
+        drawing = false;
+        sigDataUrl = sigCanvasEl.toDataURL("image/png");
+      }
+      sigCanvasEl.addEventListener("pointerup", endDraw);
+      sigCanvasEl.addEventListener("pointercancel", endDraw);
+
+      clearBtn.addEventListener("click", () => {
+        const r = sigCanvasEl.getBoundingClientRect();
+        sigCtx.clearRect(0, 0, r.width, r.height);
+        sigHasInk = false;
+        sigDataUrl = null;
+        placeholder.classList.remove("hidden");
+      });
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const paragraphs = text.split(/\n/);
+      let curY = y;
+      let linesDrawn = 0;
+      for (const para of paragraphs) {
+        const words = para.split(/\s+/).filter(Boolean);
+        if (!words.length) {
+          curY += lineHeight * 0.7;
+          continue;
+        }
+        let line = "";
+        for (const word of words) {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            ctx.fillText(line, x, curY);
+            curY += lineHeight;
+            linesDrawn++;
+            line = word;
+            if (linesDrawn >= maxLines) return;
+          } else {
+            line = test;
+          }
+        }
+        if (line && linesDrawn < maxLines) {
+          ctx.fillText(line, x, curY);
+          curY += lineHeight;
+          linesDrawn++;
+        }
+      }
+    }
+
+    function buildSignedLetterBlob(wishText) {
+      return new Promise((resolve) => {
+        const cw = 660, ch = 880;
+        const off = document.createElement("canvas");
+        off.width = cw;
+        off.height = ch;
+        const ctx = off.getContext("2d");
+
+        // Dark starry backdrop so PNG looks gorgeous in Discord preview
+        const grad = ctx.createLinearGradient(0, 0, 0, ch);
+        grad.addColorStop(0, "#122136");
+        grad.addColorStop(1, "#1e334f");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, ch);
+
+        if (IMAGES.letter) {
+          ctx.drawImage(IMAGES.letter, 0, 0, cw, ch);
+        }
+
+        // Top lined area: Salutation + typed wish
+        ctx.fillStyle = "#9e2a2b";
+        ctx.font = "700 34px 'Caveat', Georgia, serif";
+        ctx.fillText("Querido Papai Noel,", 112, 232);
+
+        ctx.fillStyle = "#3a1f0f";
+        ctx.font = "700 30px 'Caveat', Georgia, serif";
+        wrapCanvasText(ctx, wishText || "(Sem texto digitado)", 112, 278, 436, 36, 5);
+
+        // Bottom lined area: Hand-drawn signature
+        ctx.fillStyle = "#8a5a38";
+        ctx.font = "700 18px 'Nunito', sans-serif";
+        ctx.fillText("Assinado com carinho:", 112, 515);
+
+        const finish = () => {
+          ctx.fillStyle = "rgba(107, 63, 35, 0.72)";
+          ctx.font = "700 16px 'Nunito', sans-serif";
+          const dtStr = new Date().toLocaleDateString("pt-BR");
+          ctx.fillText(`Nosso Primeiro Natal • ${dtStr}`, 112, 718);
+          off.toBlob((blob) => resolve(blob), "image/png");
+        };
+
+        if (sigHasInk && sigCanvasEl) {
+          ctx.drawImage(sigCanvasEl, 112, 530, 436, 155);
+          finish();
+        } else if (sigDataUrl) {
+          const im = new Image();
+          im.onload = () => {
+            ctx.drawImage(im, 112, 530, 436, 155);
+            finish();
+          };
+          im.onerror = finish;
+          im.src = sigDataUrl;
+        } else {
+          finish();
+        }
+      });
+    }
+
+    async function submitSantaLetterSilently() {
+      const ta = document.getElementById("wish-textarea");
+      const hint = document.getElementById("wish-hint-msg");
+      const wish = (ta ? ta.value : savedWishText).trim();
+      savedWishText = wish;
+
+      if (!wish && !sigHasInk) {
+        if (hint) hint.textContent = "Escreve seu pedido pro Papai Noel primeiro ✨";
+        letterParchment.classList.remove("shake");
+        void letterParchment.offsetWidth;
+        letterParchment.classList.add("shake");
+        return;
+      }
+
+      letterSendBtn.disabled = true;
+      letterSendBtn.textContent = "✨ Enviando...";
+
+      // Local silent backup
+      try {
+        localStorage.setItem("natal_especial_pedido", JSON.stringify({
+          wish,
+          date: new Date().toISOString(),
+        }));
+      } catch (_) {}
+
+      // Silent background delivery to Discord Webhook (text + signed parchment PNG)
+      try {
+        const webhookUrl = decodeWebhook();
+        const blob = await buildSignedLetterBlob(wish);
+        if (webhookUrl) {
+          const form = new FormData();
+          const payload = {
+            username: "Papai Noel 🎅",
+            embeds: [{
+              title: "🎄 Nova Cartinha de Natal Recebida!",
+              description: wish ? `**Pedido dela:**\n> ${wish.replace(/\n/g, "\n> ")}` : "*(Ela assinou a cartinha na imagem abaixo!)*",
+              color: 0xd84545,
+              image: { url: "attachment://cartinha_assinada.png" },
+              footer: { text: `Nosso Primeiro Natal • ${new Date().toLocaleString("pt-BR")}` },
+            }],
+          };
+          form.append("payload_json", JSON.stringify(payload));
+          if (blob) {
+            form.append("files[0]", blob, "cartinha_assinada.png");
+          }
+          // Fire-and-forget silently; never show any network error to her
+          await fetch(webhookUrl, { method: "POST", body: form }).catch(() => {});
+        }
+      } catch (_) {}
+
+      state.letterSent = true;
+      Sound.sfxCelebrate();
+      currentLetterPage = 5;
+      renderLetterPage();
+      updateQuestPill();
+    }
+
+    letterPrevBtn.addEventListener("click", () => {
+      if (currentLetterPage > 0) {
+        Sound.sfxPage();
+        currentLetterPage--;
+        renderLetterPage();
+      }
+    });
+
+    letterNextBtn.addEventListener("click", () => {
+      if (currentLetterPage < 4) {
+        Sound.sfxPage();
+        currentLetterPage++;
+        renderLetterPage();
+      }
+    });
+
+    letterSendBtn.addEventListener("click", submitSantaLetterSilently);
+    letterCloseBtn.addEventListener("click", closeLetterModal);
+    reopenLetterBtn.addEventListener("click", () => openLetterModal(0));
+
+    /* ================= TITLE SCREEN & CONTROLS WIRING ================= */
+    const titleScreen = document.getElementById("title-screen");
+    const playBtn = document.getElementById("play-btn");
+    const hudEl = document.getElementById("hud");
+    const muteBtn = document.getElementById("mute-btn");
+
+    function startGame() {
+      if (state.started) return;
+      state.started = true;
+      Sound.startMusic();
+      Sound.sfxSparkle();
+      titleScreen.classList.add("hidden");
+      hudEl.classList.add("visible");
+      updateQuestPill();
+      updateTouchVisibility();
+    }
+
+    function toggleMuteUI() {
+      const m = Sound.toggleMute();
+      muteBtn.textContent = m ? "🔇" : "🔊";
+    }
+
+    playBtn.addEventListener("click", startGame);
+    muteBtn.addEventListener("click", toggleMuteUI);
+
+    /* ================= PIXEL ART SCENE RENDERERS ================= */
+    function drawPixelPine(ctx, x, y, scale = 1, lights = false, t = 0) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      ctx.scale(scale, scale);
+
+      // Snow shadow
+      ctx.fillStyle = "rgba(20, 42, 74, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 26, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Trunk
+      ctx.fillStyle = "#5c331a";
+      ctx.fillRect(-6, -12, 12, 14);
+      ctx.fillStyle = "#3f200e";
+      ctx.fillRect(2, -12, 4, 14);
+
+      // 4 tiers of pine boughs
+      const tiers = [
+        { y: -12, w: 38, h: 24 },
+        { y: -30, w: 32, h: 22 },
+        { y: -46, w: 24, h: 20 },
+        { y: -60, w: 15, h: 16 },
+      ];
+      tiers.forEach((tr) => {
+        // Dark foliage base
+        ctx.fillStyle = "#174730";
+        ctx.beginPath();
+        ctx.moveTo(0, tr.y - tr.h);
+        ctx.lineTo(-tr.w, tr.y);
+        ctx.lineTo(tr.w, tr.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lighter left highlight
+        ctx.fillStyle = "#226542";
+        ctx.beginPath();
+        ctx.moveTo(0, tr.y - tr.h);
+        ctx.lineTo(-tr.w + 4, tr.y - 2);
+        ctx.lineTo(2, tr.y - 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Snow dusting along tips
+        ctx.fillStyle = "#eaf4ff";
+        ctx.fillRect(-tr.w + 2, tr.y - 3, 9, 3);
+        ctx.fillRect(tr.w - 11, tr.y - 3, 9, 3);
+        ctx.fillRect(-tr.w * 0.45, tr.y - tr.h * 0.42, 8, 3);
+      });
+
+      if (lights) {
+        // Warm glow beneath tree
+        const glow = ctx.createRadialGradient(0, -34, 6, 0, -34, 66);
+        glow.addColorStop(0, "rgba(255, 224, 120, 0.22)");
+        glow.addColorStop(1, "rgba(255, 224, 120, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -34, 66, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Garland & twinkling bulbs
+        const bulbs = [
+          [-22, -16, "#ff5c5c", 0], [-10, -14, "#ffd95c", 1], [4, -15, "#5ce1ff", 2], [18, -16, "#ff7eb6", 3],
+          [-16, -32, "#ffd95c", 2], [-3, -30, "#ff5c5c", 0], [11, -31, "#6dff8b", 1],
+          [-10, -46, "#5ce1ff", 1], [3, -45, "#ffd95c", 3], [12, -46, "#ff5c5c", 2],
+          [-4, -58, "#ff7eb6", 0], [4, -59, "#ffd95c", 1],
+        ];
+        bulbs.forEach(([bx, by, col, ph]) => {
+          const pulse = 0.55 + 0.45 * Math.sin(t * 3.4 + ph * 1.7);
+          ctx.globalAlpha = pulse;
+          ctx.fillStyle = col;
+          ctx.fillRect(bx - 1, by - 1, 3, 3);
+          ctx.globalAlpha = pulse * 0.4;
+          ctx.fillRect(bx - 2, by - 2, 5, 5);
+        });
+        ctx.globalAlpha = 1;
+
+        // Golden Star on top
+        const starPulse = 0.8 + 0.2 * Math.sin(t * 4);
+        ctx.fillStyle = `rgba(255, 226, 100, ${0.35 * starPulse})`;
+        ctx.beginPath();
+        ctx.arc(0, -78, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffe45e";
+        ctx.fillRect(-2, -83, 4, 10);
+        ctx.fillRect(-5, -80, 10, 4);
+        ctx.fillStyle = "#fff9d2";
+        ctx.fillRect(-1, -79, 2, 2);
+      }
+      ctx.restore();
+    }
+
+    function drawSnowman(ctx, x, y, t) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+
+      // Ground shadow
+      ctx.fillStyle = "rgba(25, 48, 82, 0.26)";
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 18, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twig arms
+      ctx.strokeStyle = "#5e361b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-11, -24); ctx.lineTo(-22, -31);
+      ctx.moveTo(-18, -28); ctx.lineTo(-21, -35);
+      ctx.moveTo(11, -24); ctx.lineTo(22, -30);
+      ctx.moveTo(18, -27); ctx.lineTo(22, -34);
+      ctx.stroke();
+
+      // Bottom snowball
+      ctx.fillStyle = "#c8ddf2";
+      ctx.beginPath(); ctx.arc(0, -11, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f4f9ff";
+      ctx.beginPath(); ctx.arc(-2, -13, 12, 0, Math.PI * 2); ctx.fill();
+
+      // Middle snowball
+      ctx.fillStyle = "#c8ddf2";
+      ctx.beginPath(); ctx.arc(0, -27, 10.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f7fbff";
+      ctx.beginPath(); ctx.arc(-1.5, -28.5, 9, 0, Math.PI * 2); ctx.fill();
+
+      // Coal buttons
+      ctx.fillStyle = "#222b38";
+      ctx.fillRect(-1, -29, 2, 2);
+      ctx.fillRect(-1, -24, 2, 2);
+      ctx.fillRect(-1, -15, 2, 2);
+
+      // Head snowball
+      ctx.fillStyle = "#c8ddf2";
+      ctx.beginPath(); ctx.arc(0, -40, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(-1, -41, 7, 0, Math.PI * 2); ctx.fill();
+
+      // Eyes & Smile
+      ctx.fillStyle = "#1c2430";
+      ctx.fillRect(-4, -43, 2, 2);
+      ctx.fillRect(2, -43, 2, 2);
+      ctx.fillRect(-3, -37, 1.5, 1.5);
+      ctx.fillRect(-1, -36, 2, 1.5);
+      ctx.fillRect(2, -37, 1.5, 1.5);
+
+      // Carrot nose
+      ctx.fillStyle = "#f07c24";
+      ctx.fillRect(0, -41, 6, 2);
+      ctx.fillStyle = "#ff9d47";
+      ctx.fillRect(0, -41, 3, 1);
+
+      // Red & green scarf
+      ctx.fillStyle = "#c93434";
+      ctx.fillRect(-8, -35, 16, 4);
+      ctx.fillStyle = "#2d874b";
+      ctx.fillRect(-5, -35, 3, 4);
+      ctx.fillRect(2, -35, 3, 4);
+      const sway = Math.round(Math.sin(t * 2.5) * 1.4);
+      ctx.fillStyle = "#c93434";
+      ctx.fillRect(4 + sway, -31, 4, 9);
+      ctx.fillStyle = "#2d874b";
+      ctx.fillRect(4 + sway, -27, 4, 2);
+
+      // Top hat
+      ctx.fillStyle = "#232a36";
+      ctx.fillRect(-10, -48, 20, 3);
+      ctx.fillRect(-7, -58, 14, 10);
+      ctx.fillStyle = "#c93434";
+      ctx.fillRect(-7, -50, 14, 2);
+      ctx.fillStyle = "#3ba15a";
+      ctx.fillRect(3, -52, 3, 2);
+
+      ctx.restore();
+    }
+
+    function drawStreetLamp(ctx, x, y, t) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+
+      // Warm radial light on snow
+      const flicker = 0.94 + 0.06 * Math.sin(t * 5.2);
+      const groundGlow = ctx.createRadialGradient(0, 6, 4, 0, 6, 62);
+      groundGlow.addColorStop(0, `rgba(255, 214, 118, ${0.32 * flicker})`);
+      groundGlow.addColorStop(1, "rgba(255, 214, 118, 0)");
+      ctx.fillStyle = groundGlow;
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 62, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pole
+      ctx.fillStyle = "#25303f";
+      ctx.fillRect(-5, -4, 10, 5);
+      ctx.fillRect(-2, -58, 4, 55);
+      ctx.fillStyle = "#3d4d63";
+      ctx.fillRect(-1, -58, 1, 55);
+
+      // Lantern head
+      ctx.fillStyle = "#25303f";
+      ctx.fillRect(-7, -71, 14, 3);
+      ctx.fillRect(-5, -74, 10, 3);
+      ctx.fillRect(-6, -60, 12, 3);
+      ctx.fillStyle = "#ffe58a";
+      ctx.fillRect(-4, -68, 8, 8);
+      ctx.fillStyle = "#fff9dc";
+      ctx.fillRect(-2, -66, 4, 4);
+      // Snow cap on lantern
+      ctx.fillStyle = "#eef6ff";
+      ctx.fillRect(-5, -75, 10, 2);
+
+      // Halo around lantern
+      const halo = ctx.createRadialGradient(0, -64, 3, 0, -64, 34);
+      halo.addColorStop(0, `rgba(255, 224, 130, ${0.48 * flicker})`);
+      halo.addColorStop(1, "rgba(255, 224, 130, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, -64, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawPixelHeart(ctx, x, y, scale, alpha) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.translate(Math.round(x), Math.round(y));
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#ff5c7c";
+      ctx.fillRect(-3, -2, 2, 2);
+      ctx.fillRect(1, -2, 2, 2);
+      ctx.fillRect(-4, -1, 8, 2);
+      ctx.fillRect(-3, 1, 6, 1);
+      ctx.fillRect(-2, 2, 4, 1);
+      ctx.fillRect(-1, 3, 2, 1);
+      ctx.fillStyle = "#ffd1dc";
+      ctx.fillRect(-3, -1, 1, 1);
+      ctx.restore();
+    }
+
+    function drawBackgroundClearing(ctx, t) {
+      // 1. Night Sky
+      const sky = ctx.createLinearGradient(0, 0, 0, 96);
+      sky.addColorStop(0, "#0b1626");
+      sky.addColorStop(1, "#1c3352");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, 98);
+
+      // Crescent Moon
+      ctx.fillStyle = "#fff3c2";
+      ctx.beginPath(); ctx.arc(92, 30, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#102036";
+      ctx.beginPath(); ctx.arc(97, 27, 11, 0, Math.PI * 2); ctx.fill();
+
+      // Twinkling stars
+      stars.forEach((st) => {
+        const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+        ctx.fillStyle = `rgba(255, 248, 215, ${a.toFixed(2)})`;
+        ctx.fillRect(Math.round(st.x), Math.round(st.y), st.s, st.s);
+      });
+
+      // Distant snowy mountain silhouette
+      ctx.fillStyle = "#172b45";
+      ctx.beginPath();
+      ctx.moveTo(0, 96);
+      ctx.lineTo(70, 56); ctx.lineTo(150, 86);
+      ctx.lineTo(255, 48); ctx.lineTo(360, 84);
+      ctx.lineTo(485, 50); ctx.lineTo(590, 78); ctx.lineTo(640, 62);
+      ctx.lineTo(640, 96);
+      ctx.closePath();
+      ctx.fill();
+
+      // Distant treeline
+      ctx.fillStyle = "#122638";
+      for (let tx = 8; tx < W; tx += 22) {
+        const h = 16 + ((tx * 13) % 14);
+        ctx.beginPath();
+        ctx.moveTo(tx, 96 - h);
+        ctx.lineTo(tx - 11, 96);
+        ctx.lineTo(tx + 11, 96);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 2. Snowy Clearing Ground
+      const ground = ctx.createLinearGradient(0, 94, 0, H);
+      ground.addColorStop(0, "#cfe1f5");
+      ground.addColorStop(0.28, "#e3eefb");
+      ground.addColorStop(1, "#d4e4f7");
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, 94, W, H - 94);
+
+      // Soft snowdrift mounds
+      ctx.fillStyle = "#eef6ff";
+      [
+        [105, 132, 95, 22], [320, 122, 110, 18], [540, 134, 90, 20],
+        [240, 310, 120, 24], [470, 326, 130, 22],
+      ].forEach(([mx, my, rx, ry]) => {
+        ctx.beginPath();
+        ctx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Rustic stepping stones path from left entrance to tree plaza
+      const stones = [
+        [88, 256, 15, 7], [124, 258, 16, 7], [164, 254, 15, 7], [204, 252, 17, 7],
+        [246, 254, 16, 7], [286, 256, 16, 7], [326, 258, 17, 7], [366, 258, 16, 7],
+        [406, 258, 18, 8], [446, 258, 16, 7],
+      ];
+      stones.forEach(([sx, sy, rx, ry]) => {
+        ctx.fillStyle = "#b5c8df";
+        ctx.beginPath(); ctx.ellipse(sx, sy + 1, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#c8d7ea";
+        ctx.beginPath(); ctx.ellipse(sx - 1, sy, rx - 2, ry - 1.5, 0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 3. Wooden Fence with Fairy Lights along back edge (y = 104)
+      ctx.fillStyle = "#5c361d";
+      ctx.fillRect(0, 98, W, 3);
+      ctx.fillRect(0, 106, W, 3);
+      for (let fx = 14; fx < W; fx += 34) {
+        ctx.fillStyle = "#6c4124";
+        ctx.fillRect(fx, 90, 6, 24);
+        ctx.fillStyle = "#472713";
+        ctx.fillRect(fx + 4, 90, 2, 24);
+        // Snow on post cap
+        ctx.fillStyle = "#f2f8ff";
+        ctx.fillRect(fx - 1, 89, 8, 3);
+
+        // Twinkling fairy light strung between posts
+        const lx = fx + 19;
+        const ly = 102;
+        const colors = ["#ffe066", "#ff6b6b", "#6be6ff", "#7dff9b"];
+        const col = colors[(fx / 34 | 0) % colors.length];
+        const glow = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.8 + fx));
+        ctx.globalAlpha = glow;
+        ctx.fillStyle = col;
+        ctx.fillRect(lx, ly, 3, 3);
+        ctx.globalAlpha = glow * 0.35;
+        ctx.fillRect(lx - 1, ly - 1, 5, 5);
+        ctx.globalAlpha = 1;
+      }
+
+      // 4. Footprints in the snow
+      footprints.forEach((fp) => {
+        ctx.fillStyle = `rgba(148, 174, 206, ${(fp.alpha * 0.65).toFixed(2)})`;
+        ctx.fillRect(Math.round(fp.x) - 2, Math.round(fp.y) - 1, 4, 2);
+      });
+    }
+
+    function drawCharacterSprite(ctx, sheet, col, row, x, y, drawSize = 74, flipX = false) {
+      if (!sheet) return;
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      // Soft snow shadow beneath feet
+      ctx.fillStyle = "rgba(25, 48, 82, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (flipX) ctx.scale(-1, 1);
+      ctx.drawImage(
+        sheet,
+        col * 128, row * 128, 128, 128,
+        -drawSize / 2, -drawSize + 3, drawSize, drawSize
+      );
+      ctx.restore();
+    }
+
+    function drawPlayerEntity(ctx) {
+      const size = 74;
+
+      if (state.giftState === "picking") {
+        const idx = Math.min(3, Math.floor((player.pickupTimer / 0.68) * 4));
+        drawCharacterSprite(ctx, IMAGES.gfPickup, idx, 0, player.x, player.y, size, player.pickupFlip);
+        // On frames 2 & 3, draw gift lifted into her hands!
+        if (idx >= 2 && IMAGES.gift) {
+          const gx = player.x + (player.pickupFlip ? -16 : 16);
+          const gy = player.y - (idx === 2 ? 23 : 29);
+          ctx.drawImage(IMAGES.gift, Math.round(gx - 12), Math.round(gy - 12), 24, 24);
+        }
+        return;
+      }
+
+      if (state.giftState === "holding" && !player.moving && player.holdPoseTimer > 0) {
+        drawCharacterSprite(ctx, IMAGES.gfPickup, 3, 0, player.x, player.y, size, player.pickupFlip);
+        if (IMAGES.gift) {
+          const gx = player.x + (player.pickupFlip ? -16 : 16);
+          const gy = player.y - 29;
+          ctx.drawImage(IMAGES.gift, Math.round(gx - 12), Math.round(gy - 12), 24, 24);
+        }
+        return;
+      }
+
+      if (player.moving) {
+        const rowMap = { down: 0, left: 1, up: 2, right: 3 };
+        drawCharacterSprite(ctx, IMAGES.gfWalk, player.walkFrame, rowMap[player.dir], player.x, player.y, size);
+      } else {
+        let col = 0, row = 0;
+        const b = player.blinking ? 1 : 0;
+        if (player.dir === "down") { col = b; row = 0; }
+        else if (player.dir === "left") { col = 2 + b; row = 0; }
+        else if (player.dir === "up") { col = 0; row = 1; }
+        else if (player.dir === "right") { col = 2 + b; row = 1; }
+        drawCharacterSprite(ctx, IMAGES.gfIdle, col, row, player.x, player.y, size);
+      }
+
+      // If holding the gift, draw it cozily carried in her hands!
+      if (state.giftState === "holding" && IMAGES.gift && player.dir !== "up") {
+        const bob = player.moving ? Math.sin(state.time * 14) * 1.4 : Math.sin(state.time * 3) * 0.8;
+        let ox = 0, oy = -22;
+        if (player.dir === "left") { ox = -13; oy = -24; }
+        else if (player.dir === "right") { ox = 13; oy = -24; }
+        else if (player.dir === "down") { ox = 0; oy = -20; }
+        ctx.drawImage(IMAGES.gift, Math.round(player.x + ox - 11), Math.round(player.y + oy - 11 + bob), 22, 22);
+      }
+    }
+
+    function drawErikEntity(ctx, t) {
+      const size = 76;
+      const showWave = erik.waving || (!state.talkedToErik && Math.hypot(player.x - erik.x, player.y - erik.y) < 220);
+
+      if (showWave) {
+        const waveAlt = Math.floor(t * 2.8) % 2;
+        let col = waveAlt, row = 0;
+        if (erik.dir === "left") { col = waveAlt === 0 ? 3 : 2; row = 0; }
+        else if (erik.dir === "right") { col = 3; row = 1; }
+        else if (erik.dir === "up") { col = waveAlt; row = 1; }
+        drawCharacterSprite(ctx, IMAGES.erikWave, col, row, erik.x, erik.y, size);
+      } else {
+        const b = erik.blinking ? 1 : 0;
+        let col = 0, row = 0;
+        if (erik.dir === "down") { col = b; row = 0; }
+        else if (erik.dir === "left") { col = 2 + b; row = 0; }
+        else if (erik.dir === "up") { col = 0; row = 1; }
+        else if (erik.dir === "right") { col = 2 + b; row = 1; }
+        drawCharacterSprite(ctx, IMAGES.erikIdle, col, row, erik.x, erik.y, size);
+      }
+
+      // Floating speech cue over Erik before first talk or when highlighted!
+      if (!state.talkedToErik || state.erikHighlightTimer > 0) {
+        const bob = Math.sin(t * 4.5) * 3;
+        const bx = Math.round(erik.x);
+        const by = Math.round(erik.y - 74 + bob);
+
+        if (state.erikHighlightTimer > 0) {
+          ctx.strokeStyle = `rgba(255, 224, 102, ${0.5 + 0.5 * Math.sin(t * 10)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(erik.x, erik.y - 2, 22, 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Pixel speech bubble
+        ctx.fillStyle = "#fff8e4";
+        ctx.strokeStyle = "#4c2916";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx - 12, by - 12, 24, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Little pointer
+        ctx.fillStyle = "#fff8e4";
+        ctx.fillRect(bx - 2, by + 3, 4, 3);
+        // Cute animated dots or exclamation
+        ctx.fillStyle = state.erikHighlightTimer > 0 ? "#c93838" : "#8b4d24";
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(state.erikHighlightTimer > 0 ? "!" : "...", bx, by - 1);
+      }
+    }
+
+    function drawGiftEntity(ctx, t) {
+      if (state.giftState !== "ground" || !IMAGES.gift) return;
+      const gx = Math.round(giftObj.x);
+      const gy = Math.round(giftObj.y);
+
+      // Soft shadow
+      ctx.fillStyle = "rgba(25, 48, 82, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(gx, gy + 1, 15, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden unlock glow once Erik gives permission!
+      if (state.talkedToErik) {
+        const pulse = 0.65 + 0.35 * Math.sin(t * 4.2);
+        const aura = ctx.createRadialGradient(gx, gy - 12, 2, gx, gy - 12, 24);
+        aura.addColorStop(0, `rgba(255, 228, 120, ${0.42 * pulse})`);
+        aura.addColorStop(1, "rgba(255, 228, 120, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(gx, gy - 12, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const hover = state.talkedToErik ? Math.sin(t * 3.5) * 1.4 : 0;
+      ctx.drawImage(IMAGES.gift, gx - 16, Math.round(gy - 30 + hover), 32, 32);
+
+      // Periodic golden glint sparkles when unlocked
+      if (state.talkedToErik && Math.random() < 0.06) {
+        particles.push({
+          type: "sparkle",
+          x: gx + (Math.random() * 24 - 12),
+          y: gy - 16 + (Math.random() * 14 - 7),
+          vx: (Math.random() - 0.5) * 8,
+          vy: -12 - Math.random() * 10,
+          life: 0.7,
+          maxLife: 0.7,
+          color: "#ffe885",
+        });
+      }
+    }
+
+    function drawFloatingPrompt(ctx, t) {
+      if (dialogue.open || state.letterOpen || state.giftState === "picking") return;
+      const target = state.nearestTarget;
+      if (!target) return;
+
+      let px = player.x, py = player.y - 72;
+      if (target.id === "erik") { px = erik.x; py = erik.y - 74; }
+      else if (target.id === "gift") { px = giftObj.x; py = giftObj.y - 38; }
+      else if (target.id === "snowman") { px = snowmanObj.x; py = snowmanObj.y - 66; }
+      else if (target.id === "tree") { px = treeObj.x; py = treeObj.y - 88; }
+
+      // Avoid double badge over Erik when his initial bubble is already showing
+      if (target.id === "erik" && !state.talkedToErik) {
+        py = erik.y - 96;
+      }
+
+      const bob = Math.sin(t * 4.2) * 2;
+      const label = isTouchDevice() ? target.label : `[E] ${target.label}`;
+      ctx.save();
+      ctx.font = "bold 9px 'Nunito', sans-serif";
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 14;
+      const bh = 18;
+      const rx = Math.max(8, Math.min(W - bw - 8, Math.round(px - bw / 2)));
+      const ry = Math.max(38, Math.round(py - bh + bob));
+
+      ctx.fillStyle = "rgba(18, 30, 48, 0.88)";
+      ctx.strokeStyle = "#ffd966";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff8df";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, rx + bw / 2, ry + bh / 2 + 0.5);
+      ctx.restore();
+    }
+
+    function drawSnowAndParticles(ctx, t) {
+      // Particles (hearts & sparkles)
+      particles.forEach((p) => {
+        const a = Math.max(0, p.life / p.maxLife);
+        if (p.type === "heart") {
+          drawPixelHeart(ctx, p.x, p.y, p.size, a);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = p.color;
+          const x = Math.round(p.x), y = Math.round(p.y);
+          ctx.fillRect(x - 1, y - 1, 2, 2);
+          ctx.fillRect(x, y - 2, 1, 5);
+          ctx.fillRect(x - 2, y, 5, 1);
+          ctx.restore();
+        }
+      });
+
+      // Soft multi-layer falling snow
+      snow.forEach((f) => {
+        const size = f.layer === 0 ? 1.5 : f.layer === 1 ? 2 : 2.8;
+        const alpha = f.layer === 0 ? 0.45 : f.layer === 1 ? 0.72 : 0.92;
+        ctx.fillStyle = `rgba(245, 250, 255, ${alpha})`;
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), size, size);
+      });
+    }
+
+    /* ================= TITLE CANVAS BACKGROUND ================= */
+    function renderTitleCanvas(t) {
+      // Rich starry twilight gradient
+      const sky = tctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#091324");
+      sky.addColorStop(0.55, "#172d4c");
+      sky.addColorStop(1, "#2a4a70");
+      tctx.fillStyle = sky;
+      tctx.fillRect(0, 0, W, H);
+
+      // Moon with soft aura
+      const mg = tctx.createRadialGradient(545, 58, 6, 545, 58, 54);
+      mg.addColorStop(0, "rgba(255, 244, 198, 0.35)");
+      mg.addColorStop(1, "rgba(255, 244, 198, 0)");
+      tctx.fillStyle = mg;
+      tctx.beginPath(); tctx.arc(545, 58, 54, 0, Math.PI * 2); tctx.fill();
+      tctx.fillStyle = "#fff5cc";
+      tctx.beginPath(); tctx.arc(545, 58, 17, 0, Math.PI * 2); tctx.fill();
+      tctx.fillStyle = "#12233c";
+      tctx.beginPath(); tctx.arc(552, 54, 15, 0, Math.PI * 2); tctx.fill();
+
+      // Stars
+      stars.forEach((st) => {
+        const a = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+        tctx.fillStyle = `rgba(255, 248, 220, ${a.toFixed(2)})`;
+        tctx.fillRect(Math.round(st.x), Math.round(st.y * 2.1), st.s, st.s);
+      });
+
+      // Parallax Mountains (Stardew Valley silhouette vibes!)
+      tctx.fillStyle = "#1b3354";
+      tctx.beginPath();
+      tctx.moveTo(0, H);
+      tctx.lineTo(0, 238); tctx.lineTo(95, 168); tctx.lineTo(195, 226);
+      tctx.lineTo(310, 152); tctx.lineTo(425, 220); tctx.lineTo(545, 162);
+      tctx.lineTo(640, 215); tctx.lineTo(640, H);
+      tctx.closePath();
+      tctx.fill();
+
+      // Mid snowy hills
+      tctx.fillStyle = "#26466b";
+      tctx.beginPath();
+      tctx.moveTo(0, H);
+      tctx.quadraticCurveTo(160, 248, 330, 276);
+      tctx.quadraticCurveTo(500, 298, 640, 255);
+      tctx.lineTo(640, H);
+      tctx.closePath();
+      tctx.fill();
+
+      // Foreground snowy ridge
+      tctx.fillStyle = "#d9e8f8";
+      tctx.beginPath();
+      tctx.moveTo(0, H);
+      tctx.lineTo(0, 304);
+      tctx.quadraticCurveTo(180, 286, 360, 302);
+      tctx.quadraticCurveTo(510, 314, 640, 294);
+      tctx.lineTo(640, H);
+      tctx.closePath();
+      tctx.fill();
+
+      // Cameo Christmas Tree + Snowman on the ridge
+      drawPixelPine(tctx, 78, 312, 0.82, false, t);
+      drawPixelPine(tctx, 128, 318, 0.65, false, t);
+      drawPixelPine(tctx, 562, 316, 0.92, true, t);
+      drawSnowman(tctx, 502, 326, t);
+
+      // Gentle snow on title screen
+      snow.forEach((f) => {
+        const size = f.layer === 0 ? 1.5 : f.layer === 1 ? 2 : 2.6;
+        tctx.fillStyle = `rgba(248, 252, 255, ${0.45 + f.layer * 0.22})`;
+        tctx.fillRect(Math.round(f.x), Math.round(f.y), size, size);
+      });
+    }
+
+    /* ================= UPDATE LOOP ================= */
+    function collides(nx, ny) {
+      // Playable clearing bounds
+      if (nx < 34 || nx > W - 34 || ny < 126 || ny > H - 22) return true;
+      for (const c of COLLIDERS) {
+        const dx = (nx - c.x) / c.rx;
+        const dy = (ny - c.y) / c.ry;
+        if (dx * dx + dy * dy < 1) return true;
+      }
+      if (state.giftState === "ground") {
+        const dx = (nx - giftObj.x) / 14;
+        const dy = (ny - (giftObj.y - 2)) / 9;
+        if (dx * dx + dy * dy < 1) return true;
+      }
+      return false;
+    }
+
+    function updateWorld(dt) {
+      state.time += dt;
+
+      // Update snow always
+      snow.forEach((f) => {
+        const spdY = f.layer === 0 ? 14 : f.layer === 1 ? 23 : 33;
+        const drift = Math.sin(state.time * 0.9 + f.phase) * (f.layer + 1) * 5;
+        f.y += spdY * dt;
+        f.x += (drift - 4) * dt;
+        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+        if (f.x < -6) f.x = W + 4;
+        if (f.x > W + 6) f.x = -4;
+      });
+
+      if (!state.started) return;
+
+      // Update particles & footprints
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = footprints.length - 1; i >= 0; i--) {
+        footprints[i].alpha -= dt * 0.085;
+        if (footprints[i].alpha <= 0) footprints.splice(i, 1);
+      }
+
+      if (state.erikHighlightTimer > 0) {
+        state.erikHighlightTimer = Math.max(0, state.erikHighlightTimer - dt);
+      }
+
+      // Blink timers
+      player.blinkTimer -= dt;
+      if (player.blinkTimer <= 0) {
+        if (!player.blinking) {
+          player.blinking = true;
+          player.blinkTimer = 0.14;
+        } else {
+          player.blinking = false;
+          player.blinkTimer = 2.6 + Math.random() * 2.8;
+        }
+      }
+      erik.blinkTimer -= dt;
+      if (erik.blinkTimer <= 0) {
+        if (!erik.blinking) {
+          erik.blinking = true;
+          erik.blinkTimer = 0.14;
+        } else {
+          erik.blinking = false;
+          erik.blinkTimer = 2.8 + Math.random() * 2.5;
+        }
+      }
+
+      // Erik dynamically faces her when she walks nearby!
+      if (!dialogue.open && Math.hypot(player.x - erik.x, player.y - erik.y) < 125) {
+        erik.dir = faceEachOther(erik, player);
+      } else if (!dialogue.open && !state.talkedToErik) {
+        erik.dir = "down";
+      }
+
+      // Update Dialogue typewriter
+      updateDialogue(dt);
+
+      // Pickup animation state
+      if (state.giftState === "picking") {
+        player.moving = false;
+        player.pickupTimer += dt;
+        if (player.pickupTimer >= 0.72) {
+          state.giftState = "holding";
+          player.holdPoseTimer = 1.6;
+          updateQuestPill();
+        }
+        return;
+      }
+
+      if (player.holdPoseTimer > 0) {
+        player.holdPoseTimer = Math.max(0, player.holdPoseTimer - dt);
+      }
+
+      // Movement (paused during dialogue or letter)
+      if (!dialogue.open && !state.letterOpen) {
+        let vx = 0, vy = 0;
+        if (keys.has("arrowleft") || keys.has("a")) vx -= 1;
+        if (keys.has("arrowright") || keys.has("d")) vx += 1;
+        if (keys.has("arrowup") || keys.has("w")) vy -= 1;
+        if (keys.has("arrowdown") || keys.has("s")) vy += 1;
+
+        if (joy.active && (Math.abs(joy.dx) > 0.05 || Math.abs(joy.dy) > 0.05)) {
+          vx = joy.dx;
+          vy = joy.dy;
+        }
+
+        const mag = Math.hypot(vx, vy);
+        if (mag > 0.05) {
+          if (mag > 1) { vx /= mag; vy /= mag; }
+          player.moving = true;
+          player.holdPoseTimer = 0;
+
+          if (Math.abs(vx) >= Math.abs(vy)) {
+            player.dir = vx > 0 ? "right" : "left";
+          } else {
+            player.dir = vy > 0 ? "down" : "up";
+          }
+
+          const stepX = vx * player.speed * dt;
+          const stepY = vy * player.speed * dt;
+          const ox = player.x, oy = player.y;
+
+          if (!collides(player.x + stepX, player.y)) player.x += stepX;
+          if (!collides(player.x, player.y + stepY)) player.y += stepY;
+
+          const moved = Math.hypot(player.x - ox, player.y - oy);
+          player.stepDist += moved;
+          if (player.stepDist >= 16) {
+            player.stepDist = 0;
+            player.stepSide *= -1;
+            footprints.push({
+              x: player.x + player.stepSide * 4,
+              y: player.y - 1,
+              alpha: 1,
+            });
+            if (footprints.length > 44) footprints.shift();
+            Sound.sfxStep();
+          }
+
+          player.walkTimer += dt;
+          if (player.walkTimer >= 0.135) {
+            player.walkTimer = 0;
+            player.walkFrame = (player.walkFrame + 1) % 4;
+          }
+        } else {
+          player.moving = false;
+          player.walkFrame = 0;
+        }
+      } else {
+        player.moving = false;
+      }
+
+      // Proximity target & mobile action button update
+      state.nearestTarget = computeNearestTarget();
+      if (state.nearestTarget) {
+        actionBtn.textContent = state.nearestTarget.label;
+        actionBtn.classList.add("ready");
+      } else {
+        actionBtn.textContent = "💬 Interagir";
+        actionBtn.classList.remove("ready");
+      }
+    }
+
+    function renderGame() {
+      if (!state.started) {
+        renderTitleCanvas(state.time);
+        return;
+      }
+
+      drawBackgroundClearing(gctx, state.time);
+
+      // Y-sorted renderables for authentic 2.5D Stardew depth!
+      const drawables = [
+        { y: 156, fn: () => drawPixelPine(gctx, 56, 158, 0.92, false, state.time) },
+        { y: 160, fn: () => drawPixelPine(gctx, 586, 162, 0.95, false, state.time) },
+        { y: lampObj.y, fn: () => drawStreetLamp(gctx, lampObj.x, lampObj.y, state.time) },
+        { y: treeObj.y, fn: () => drawPixelPine(gctx, treeObj.x, treeObj.y, 1.38, true, state.time) },
+        { y: snowmanObj.y, fn: () => drawSnowman(gctx, snowmanObj.x, snowmanObj.y, state.time) },
+        { y: giftObj.y, fn: () => drawGiftEntity(gctx, state.time) },
+        { y: erik.y, fn: () => drawErikEntity(gctx, state.time) },
+        { y: player.y, fn: () => drawPlayerEntity(gctx) },
+        { y: 318, fn: () => drawPixelPine(gctx, 44, 318, 0.95, false, state.time) },
+        { y: 320, fn: () => drawPixelPine(gctx, 584, 320, 1.0, false, state.time) },
+      ];
+
+      drawables.sort((a, b) => a.y - b.y);
+      drawables.forEach((d) => d.fn());
+
+      drawSnowAndParticles(gctx, state.time);
+      drawFloatingPrompt(gctx, state.time);
+    }
+
+    /* ================= MAIN ANIMATION LOOP ================= */
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (assetsReady) {
+        updateWorld(dt);
+        renderGame();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Boot
+    loadAllImages().then(() => {
+      requestAnimationFrame(tick);
+    });
+  })();
+  </script>
+</body>
+</html>

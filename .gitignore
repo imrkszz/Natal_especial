@@ -1,0 +1,6 @@
+webhook.txt
+__pycache__/
+*.pyc
+assets/processed/
+.DS_Store
+Thumbs.db
