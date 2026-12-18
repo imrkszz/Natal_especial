@@ -476,6 +476,117 @@
       opacity: 1;
       animation: bounceNext 0.9s ease-in-out infinite;
     }
+
+    .dialogue-choices {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .dialogue-choices.visible {
+      display: flex;
+    }
+    .choice-btn {
+      font-family: var(--font-ui);
+      font-weight: 800;
+      font-size: clamp(11px, 1.6vw, 14px);
+      color: #fff8e4;
+      background: linear-gradient(180deg, #b86c36 0%, #83461d 100%);
+      border: 2.5px solid #4c2916;
+      border-radius: 8px;
+      padding: 5px 12px;
+      cursor: pointer;
+      box-shadow: inset 0 2px 0 #e9b179, 0 3px 0 #3b1d0b;
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    .choice-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    .choice-btn:active {
+      transform: translateY(2px);
+    }
+    .choice-btn.love {
+      background: linear-gradient(180deg, #dc4c5c 0%, #a92838 100%);
+      border-color: #4d1018;
+      box-shadow: inset 0 2px 0 #ff9aa6, 0 3px 0 #360910;
+    }
+
+    /* ================= CINEMATIC ENDING OVERLAY ================= */
+    #cinema-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: #04060c;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(20px, 5vw, 56px);
+      text-align: center;
+      transition: opacity 1.7s ease, visibility 1.7s ease;
+    }
+    #cinema-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .cinema-lines {
+      max-width: min(90vw, 820px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(12px, 3vh, 26px);
+    }
+    .cinema-line {
+      font-family: var(--font-hand);
+      font-size: clamp(26px, 5.6vw, 54px);
+      font-weight: 700;
+      line-height: 1.24;
+      color: #fff6e6;
+      text-shadow: 0 0 22px rgba(255, 224, 150, 0.35);
+      min-height: 1.2em;
+      letter-spacing: 0.4px;
+    }
+    .cinema-line.accent {
+      color: #ffd6de;
+      text-shadow: 0 0 26px rgba(255, 120, 155, 0.45);
+    }
+    .cinema-hearts {
+      font-size: clamp(20px, 3.6vh, 30px);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+      margin-top: 6px;
+    }
+    .cinema-hearts.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .cinema-skip {
+      position: fixed;
+      bottom: clamp(14px, 3vh, 26px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-ui);
+      font-size: clamp(11px, 1.6vw, 13px);
+      font-weight: 700;
+      color: rgba(255, 240, 215, 0.45);
+      opacity: 0;
+      transition: opacity 1s ease;
+      cursor: pointer;
+    }
+    .cinema-skip.show {
+      opacity: 1;
+    }
+    @media (max-height: 500px) {
+      .cinema-line {
+        font-size: clamp(22px, 7.2vh, 36px);
+      }
+    }
     @keyframes bounceNext {
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(3px); }
@@ -1043,6 +1154,7 @@
                 <span id="speaker-alias" class="speaker-alias">Amor</span>
               </div>
               <div id="dialogue-body" class="dialogue-body"></div>
+              <div id="dialogue-choices" class="dialogue-choices"></div>
             </div>
             <div id="dialogue-next" class="dialogue-next">Continuar ▼</div>
           </div>
@@ -1070,6 +1182,13 @@
         <button id="letter-close" class="nav-btn" type="button" style="display:none;">❄️ Voltar para a neve</button>
       </div>
     </div>
+  </div>
+
+  <!-- Cinematic Romantic Ending Overlay (Moon & Campfire) -->
+  <div id="cinema-overlay">
+    <div id="cinema-lines" class="cinema-lines"></div>
+    <div id="cinema-hearts" class="cinema-hearts">✨ ❤️ ✨</div>
+    <div id="cinema-skip" class="cinema-skip">Toque para voltar ao início</div>
   </div>
 
   <script>
@@ -1220,10 +1339,69 @@
         src.start();
       }
 
-      function sfxBlip(isErik = true) {
+      function sfxBlip(voice = "erik") {
         if (muted || !ctx) return;
-        const base = isErik ? 260 : 410;
-        playTone(base + (Math.random() * 45 - 20), 0.055, 0.022, "triangle");
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        filter.type = "lowpass";
+
+        let freq = 208;
+        let vol = 0.036;
+        if (voice === "erik" || voice === true) {
+          osc.type = "square";
+          freq = 194 + (Math.random() * 28 - 10);
+          filter.frequency.setValueAtTime(920, now);
+          vol = 0.030;
+        } else if (voice === "cinema") {
+          osc.type = "square";
+          freq = 310 + (Math.random() * 32 - 14);
+          filter.frequency.setValueAtTime(1150, now);
+          vol = 0.026;
+        } else {
+          osc.type = "triangle";
+          freq = 385 + (Math.random() * 40 - 16);
+          filter.frequency.setValueAtTime(1550, now);
+          vol = 0.034;
+        }
+
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.044);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.048);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      function sfxGiggleBlips() {
+        if (muted || !ctx) return;
+        // Adorable Undertale-style chiptune giggle blips ("he-he-he-he-he!")
+        const notes = [620, 740, 660, 810, 710, 880, 960];
+        notes.forEach((f, i) => {
+          const now = ctx.currentTime + i * 0.095;
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = i % 2 === 0 ? "triangle" : "square";
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(1750, now);
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.12, now + 0.055);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(i % 2 === 0 ? 0.038 : 0.024, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.072);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        });
       }
 
       function sfxSparkle() {
@@ -1246,7 +1424,7 @@
         });
       }
 
-      return { ensureCtx, startMusic, toggleMute, sfxStep, sfxBlip, sfxSparkle, sfxPage, sfxCelebrate };
+      return { ensureCtx, startMusic, toggleMute, sfxStep, sfxBlip, sfxGiggleBlips, sfxSparkle, sfxPage, sfxCelebrate };
     })();
 
     /* ================= DIALOGUE & LETTER CONTENT ================= */
@@ -1317,6 +1495,18 @@
       letterOpen: false,
       lastRandomIdx: -1,
       nearestTarget: null,
+      cinemaActive: false,
+      campfireTogetherTimer: 0,
+      campfireHeartTimer: 0,
+    };
+
+    const camera = {
+      zoom: 1,
+      targetZoom: 1,
+      cx: W / 2,
+      cy: H / 2,
+      targetCx: W / 2,
+      targetCy: H / 2,
     };
 
     const player = {
@@ -1334,6 +1524,10 @@
       pickupTimer: 0,
       pickupFlip: false,
       holdPoseTimer: 0,
+      sitState: "none", // 'none' | 'sitting' | 'seated' | 'standing'
+      sitTimer: 0,
+      preSitX: 132,
+      preSitY: 254,
     };
 
     const erik = {
@@ -1344,19 +1538,31 @@
       blinking: false,
       waving: true,
       waveTimer: 0,
+      following: false,
+      moving: false,
+      walkTimer: 0,
+      walkStep: 0,
+      stepDist: 0,
+      sitState: "none", // 'none' | 'walking_to_bench' | 'sitting' | 'seated' | 'standing'
+      sitTimer: 0,
     };
 
+    const playerTrail = [];
     const giftObj = { x: 404, y: 242 };
     const snowmanObj = { x: 332, y: 230 };
     const treeObj = { x: 458, y: 180 };
-    const lampObj = { x: 196, y: 152 };
+    const lampObj = { x: 138, y: 152 };
+    const benchObj = { x: 224, y: 188, seatErikX: 204, seatErikY: 198, seatGfX: 244, seatGfY: 198 };
+    const campfireObj = { x: 224, y: 228 };
+    const moonObj = { x: 96, y: 128 };
 
     // Static colliders (x, y, rx, ry)
     const COLLIDERS = [
       { x: treeObj.x, y: treeObj.y - 4, rx: 28, ry: 14 },
       { x: snowmanObj.x, y: snowmanObj.y - 4, rx: 18, ry: 11 },
-      { x: erik.x, y: erik.y - 4, rx: 15, ry: 10 },
       { x: lampObj.x, y: lampObj.y - 2, rx: 10, ry: 8 },
+      { x: benchObj.x, y: benchObj.y - 4, rx: 38, ry: 13 },
+      { x: campfireObj.x, y: campfireObj.y - 1, rx: 16, ry: 10 },
       { x: 56, y: 158, rx: 24, ry: 12 },
       { x: 586, y: 162, rx: 24, ry: 12 },
       { x: 584, y: 318, rx: 26, ry: 14 },
@@ -1419,13 +1625,20 @@
     const joy = { active: false, id: null, dx: 0, dy: 0 };
 
     window.addEventListener("keydown", (e) => {
-      if (state.letterOpen) return;
+      if (state.letterOpen || state.cinemaActive) return;
       const k = e.key.toLowerCase();
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d"].includes(k)) {
         e.preventDefault();
       }
       if (k === "m" && state.started) {
         toggleMuteUI();
+        return;
+      }
+      if (dialogue.open && dialogue.choicesVisible && (k === "1" || k === "2")) {
+        const idx = k === "1" ? 0 : 1;
+        if (dialogue.current && dialogue.current.choices && dialogue.current.choices[idx]) {
+          selectDialogueChoice(dialogue.current.choices[idx]);
+        }
         return;
       }
       if ((k === "e" || k === " " || k === "enter") && !e.repeat) {
@@ -1455,7 +1668,7 @@
       "ontouchstart" in window || navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
 
     function updateTouchVisibility() {
-      if (state.started && isTouchDevice() && !state.letterOpen && !dialogue.open) {
+      if (state.started && isTouchDevice() && !state.letterOpen && !dialogue.open && !state.cinemaActive) {
         touchWrap.classList.add("active");
       } else {
         touchWrap.classList.remove("active");
@@ -1518,6 +1731,7 @@
     const speakerNameEl = document.getElementById("speaker-name");
     const speakerAliasEl = document.getElementById("speaker-alias");
     const dialogueBodyEl = document.getElementById("dialogue-body");
+    const dialogueChoicesEl = document.getElementById("dialogue-choices");
     const dialogueNextEl = document.getElementById("dialogue-next");
     const portraitFrameEl = document.getElementById("portrait-frame");
 
@@ -1527,8 +1741,10 @@
       current: null,
       shownChars: 0,
       charTimer: 0,
+      pauseTimer: 0,
       mouthTimer: 0,
       mouthFrame: 0,
+      choicesVisible: false,
       onComplete: null,
     };
 
@@ -1541,6 +1757,42 @@
       nextDialogueEntry();
     }
 
+    function selectDialogueChoice(choice) {
+      dialogueChoicesEl.classList.remove("visible");
+      dialogueChoicesEl.innerHTML = "";
+      dialogue.choicesVisible = false;
+      Sound.sfxPage();
+      closeDialogue();
+      if (choice && typeof choice.action === "function") {
+        choice.action();
+      }
+    }
+
+    function showDialogueChoicesIfAny() {
+      if (dialogue.current && dialogue.current.choices && dialogue.current.choices.length) {
+        dialogue.choicesVisible = true;
+        dialogueNextEl.classList.remove("ready");
+        dialogueChoicesEl.innerHTML = "";
+        dialogue.current.choices.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `choice-btn${ch.love ? " love" : ""}`;
+          btn.textContent = ch.label;
+          btn.addEventListener("pointerdown", (ev) => {
+            ev.stopPropagation();
+          });
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            selectDialogueChoice(ch);
+          });
+          dialogueChoicesEl.appendChild(btn);
+        });
+        dialogueChoicesEl.classList.add("visible");
+      } else {
+        dialogueNextEl.classList.add("ready");
+      }
+    }
+
     function nextDialogueEntry() {
       if (!dialogue.queue.length) {
         closeDialogue();
@@ -1549,7 +1801,11 @@
       dialogue.current = dialogue.queue.shift();
       dialogue.shownChars = 0;
       dialogue.charTimer = 0;
+      dialogue.pauseTimer = 0;
       dialogue.mouthFrame = 0;
+      dialogue.choicesVisible = false;
+      dialogueChoicesEl.classList.remove("visible");
+      dialogueChoicesEl.innerHTML = "";
 
       speakerNameEl.textContent = dialogue.current.speaker || "";
       if (dialogue.current.alias) {
@@ -1580,11 +1836,11 @@
       if (dialogue.shownChars < full.length) {
         dialogue.shownChars = full.length;
         dialogueBodyEl.textContent = full;
-        dialogueNextEl.classList.add("ready");
         if (dialogue.current.portrait) {
           drawPortrait(dialogue.current.portrait, dialogue.current.endFrame || 0);
         }
-      } else {
+        showDialogueChoicesIfAny();
+      } else if (!dialogue.choicesVisible) {
         nextDialogueEntry();
       }
     }
@@ -1592,6 +1848,9 @@
     function closeDialogue() {
       dialogue.open = false;
       dialogue.current = null;
+      dialogue.choicesVisible = false;
+      dialogueChoicesEl.classList.remove("visible");
+      dialogueChoicesEl.innerHTML = "";
       dialogueWrap.classList.remove("open");
       const cb = dialogue.onComplete;
       dialogue.onComplete = null;
@@ -1600,6 +1859,7 @@
     }
 
     dialogueBox.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".choice-btn")) return;
       e.preventDefault();
       advanceDialogue();
     });
@@ -1615,15 +1875,21 @@
       if (!dialogue.open || !dialogue.current) return;
       const full = dialogue.current.text;
       if (dialogue.shownChars < full.length) {
+        if (dialogue.pauseTimer > 0) {
+          dialogue.pauseTimer = Math.max(0, dialogue.pauseTimer - dt);
+          return;
+        }
         dialogue.charTimer += dt;
-        const speed = 0.028;
+        const speed = 0.032;
         while (dialogue.charTimer >= speed && dialogue.shownChars < full.length) {
           dialogue.charTimer -= speed;
           dialogue.shownChars++;
           const ch = full[dialogue.shownChars - 1];
-          if (ch && ch !== " " && dialogue.shownChars % 2 === 0) {
-            Sound.sfxBlip(dialogue.current.portrait === "erik");
+          if (ch && /[a-zA-ZÀ-ÿ0-9]/.test(ch)) {
+            Sound.sfxBlip(dialogue.current.portrait === "erik" ? "erik" : "gf");
           }
+          if (ch === ",") { dialogue.pauseTimer = 0.11; break; }
+          if (ch === "." || ch === "!" || ch === "?") { dialogue.pauseTimer = 0.18; break; }
         }
         dialogueBodyEl.textContent = full.slice(0, dialogue.shownChars);
 
@@ -1637,10 +1903,10 @@
         }
 
         if (dialogue.shownChars >= full.length) {
-          dialogueNextEl.classList.add("ready");
           if (dialogue.current.portrait) {
             drawPortrait(dialogue.current.portrait, dialogue.current.endFrame || 0);
           }
+          showDialogueChoicesIfAny();
         }
       }
     }
@@ -1658,8 +1924,12 @@
         questTextEl.textContent = "Interaja novamente para abrir o presente ✨";
       } else if (!state.letterSent) {
         questTextEl.textContent = "Abra sua cartinha de Natal 💌";
+      } else if (player.sitState === "seated" && erik.sitState === "seated") {
+        questTextEl.textContent = "Aquecendo juntinhos na fogueira... 🔥❤️";
+      } else if (erik.following) {
+        questTextEl.textContent = "Erik está com você! Que tal a fogueira ou a lua? 🔥🌙";
       } else {
-        questTextEl.textContent = "Feliz Nosso Primeiro Natal! 🎄❤️";
+        questTextEl.textContent = "Fale com o Erik de novo ou explore a clareira! 🎄🌙";
       }
     }
 
@@ -1671,7 +1941,12 @@
     }
 
     function computeNearestTarget() {
-      if (state.giftState === "picking") return null;
+      if (state.giftState === "picking" || state.cinemaActive) return null;
+
+      if (player.sitState === "seated") {
+        return { id: "stand_up", d: 0, label: "🚶 Levantar do banco" };
+      }
+      if (player.sitState !== "none") return null;
 
       // Once she is holding the gift, interacting again immediately opens it!
       if (state.giftState === "holding") {
@@ -1682,9 +1957,23 @@
       const distGift = state.giftState === "ground" ? Math.hypot(player.x - giftObj.x, player.y - giftObj.y) : 9999;
       const distSnowman = Math.hypot(player.x - snowmanObj.x, player.y - snowmanObj.y);
       const distTree = Math.hypot(player.x - treeObj.x, player.y - (treeObj.y + 12));
+      const distBench = Math.hypot(player.x - benchObj.x, player.y - benchObj.y);
+      const distMoon = Math.hypot(player.x - moonObj.x, player.y - moonObj.y);
 
       const candidates = [];
-      if (distErik < 58) candidates.push({ id: "erik", d: distErik - 6, label: "💬 Falar com Erik" });
+      if (distMoon < 42) candidates.push({ id: "moon", d: distMoon - 10, label: "🌙 Admirar a lua" });
+      if (distBench < 58) {
+        candidates.push({
+          id: "bench",
+          d: distBench - 8,
+          label: erik.following ? "🔥 Sentar juntinhos" : "🔥 Sentar no banco",
+        });
+      }
+      if (distErik < 58 && !erik.following) {
+        candidates.push({ id: "erik", d: distErik - 6, label: "💬 Falar com Erik" });
+      } else if (distErik < 52 && erik.following) {
+        candidates.push({ id: "erik", d: distErik + 14, label: "💬 Falar com Erik" });
+      }
       if (state.giftState === "ground" && distGift < 48) {
         candidates.push({
           id: "gift",
@@ -1711,15 +2000,58 @@
       return pool[idx];
     }
 
+    function startSittingOnBench() {
+      player.preSitX = player.x;
+      player.preSitY = player.y;
+      player.sitState = "sitting";
+      player.sitTimer = 0;
+      player.moving = false;
+      player.dir = "left";
+      state.campfireTogetherTimer = 0;
+      state.campfireHeartTimer = 0;
+      Sound.sfxPage();
+      if (erik.following) {
+        erik.sitState = "walking_to_bench";
+        erik.sitTimer = 0;
+      }
+    }
+
+    function standUpFromBench() {
+      if (player.sitState !== "seated" && player.sitState !== "sitting") return;
+      player.sitState = "standing";
+      player.sitTimer = 0;
+      state.campfireTogetherTimer = 0;
+      if (erik.sitState !== "none") {
+        erik.sitState = "standing";
+        erik.sitTimer = 0;
+      }
+      Sound.sfxStep();
+    }
+
     function handleInteract() {
-      if (state.giftState === "picking" || state.letterOpen || dialogue.open) return;
+      if (state.giftState === "picking" || state.letterOpen || dialogue.open || state.cinemaActive) return;
       const target = computeNearestTarget();
       if (!target) return;
+
+      if (target.id === "stand_up") {
+        standUpFromBench();
+        return;
+      }
+
+      if (target.id === "bench") {
+        startSittingOnBench();
+        return;
+      }
+
+      if (target.id === "moon") {
+        startCinematicEnding("moon");
+        return;
+      }
 
       if (target.id === "erik") {
         erik.dir = faceEachOther(erik, player);
         player.dir = faceEachOther(player, erik);
-        erik.waving = true;
+        erik.waving = !erik.following;
 
         if (!state.talkedToErik) {
           openDialogue(
@@ -1739,9 +2071,75 @@
               updateQuestPill();
             }
           );
+        } else if (state.letterSent) {
+          openDialogue([{
+            speaker: "Erik",
+            alias: "Amor",
+            portrait: "erik",
+            text: erik.following
+              ? "Oii amor, tô bem aqui coladinho com você! Quer fazer alguma coisa?"
+              : "Oii minha princesa! Agora que já mandou a cartinha, quer passear comigo pela neve?",
+            hearts: true,
+            endFrame: 1,
+            choices: [
+              erik.following
+                ? {
+                    label: "❄️ Pode esperar aqui",
+                    love: false,
+                    action: () => {
+                      erik.following = false;
+                      erik.moving = false;
+                      erik.waving = false;
+                      updateQuestPill();
+                      openDialogue([{
+                        speaker: "Erik",
+                        alias: "Amor",
+                        portrait: "erik",
+                        text: "Tá bom amor, fico bem aqui te esperando! ❤️",
+                        endFrame: 0,
+                      }]);
+                    },
+                  }
+                : {
+                    label: "❤️ Me acompanhe",
+                    love: true,
+                    action: () => {
+                      erik.following = true;
+                      erik.waving = false;
+                      playerTrail.length = 0;
+                      Sound.sfxSparkle();
+                      spawnHearts(erik.x, erik.y - 12, 7);
+                      updateQuestPill();
+                      openDialogue([{
+                        speaker: "Erik",
+                        alias: "Amor",
+                        portrait: "erik",
+                        text: "Com você eu vou pra qualquer lugar, minha princesa! Vamos lá ❤️",
+                        hearts: true,
+                        endFrame: 1,
+                      }]);
+                    },
+                  },
+              {
+                label: "💬 Conversar",
+                love: false,
+                action: () => {
+                  erik.waving = false;
+                  const line = pickRandomLine(ERIK_RANDOM_POST_LETTER);
+                  openDialogue([{
+                    speaker: "Erik",
+                    alias: "Amor",
+                    portrait: "erik",
+                    text: line,
+                    hearts: true,
+                    endFrame: 0,
+                  }]);
+                },
+              },
+            ],
+          }], () => { erik.waving = false; });
         } else {
-          const pool = state.letterSent ? ERIK_RANDOM_POST_LETTER : ERIK_RANDOM_PRE_LETTER;
-          const line = pickRandomLine(pool);
+          const line = pickRandomLine(ERIK_RANDOM_PRE_LETTER);
           openDialogue(
             [{
               speaker: "Erik",
@@ -1760,7 +2158,7 @@
       if (target.id === "gift") {
         if (!state.talkedToErik) {
           state.erikHighlightTimer = 3.2;
-          Sound.sfxBlip(false);
+          Sound.sfxBlip("gf");
           openDialogue([{
             speaker: "Ops!",
             alias: null,
@@ -2142,7 +2540,9 @@
             form.append("files[0]", blob, "cartinha_assinada.png");
           }
           // Fire-and-forget silently; never show any network error to her
-          await fetch(webhookUrl, { method: "POST", body: form }).catch(() => {});
+          if (!window.location.search.includes("testmode=1")) {
+            await fetch(webhookUrl, { method: "POST", body: form }).catch(() => {});
+          }
         }
       } catch (_) {}
 
@@ -2197,6 +2597,181 @@
 
     playBtn.addEventListener("click", startGame);
     muteBtn.addEventListener("click", toggleMuteUI);
+
+    /* ================= CINEMATIC ENDINGS (MOON & CAMPFIRE) ================= */
+    const cinemaOverlay = document.getElementById("cinema-overlay");
+    const cinemaLinesEl = document.getElementById("cinema-lines");
+    const cinemaHeartsEl = document.getElementById("cinema-hearts");
+    const cinemaSkipEl = document.getElementById("cinema-skip");
+    let cinemaTimers = [];
+    let cinemaToken = 0;
+
+    function clearCinemaTimers() {
+      cinemaTimers.forEach((id) => clearTimeout(id));
+      cinemaTimers = [];
+    }
+
+    function scheduleCinema(fn, ms) {
+      const id = setTimeout(fn, ms);
+      cinemaTimers.push(id);
+      return id;
+    }
+
+    function resetToTitle() {
+      cinemaToken++;
+      clearCinemaTimers();
+      state.cinemaActive = false;
+      state.started = false;
+      state.talkedToErik = false;
+      state.erikHighlightTimer = 0;
+      state.giftState = "ground";
+      state.letterSent = false;
+      state.letterOpen = false;
+      state.campfireTogetherTimer = 0;
+      state.campfireHeartTimer = 0;
+
+      player.x = 132;
+      player.y = 254;
+      player.dir = "right";
+      player.moving = false;
+      player.sitState = "none";
+      player.sitTimer = 0;
+      player.pickupTimer = 0;
+      player.holdPoseTimer = 0;
+
+      erik.x = 470;
+      erik.y = 244;
+      erik.dir = "left";
+      erik.waving = true;
+      erik.following = false;
+      erik.moving = false;
+      erik.sitState = "none";
+      erik.sitTimer = 0;
+      playerTrail.length = 0;
+
+      camera.zoom = camera.targetZoom = 1;
+      camera.cx = camera.targetCx = W / 2;
+      camera.cy = camera.targetCy = H / 2;
+
+      cinemaOverlay.classList.remove("visible");
+      cinemaLinesEl.innerHTML = "";
+      cinemaHeartsEl.classList.remove("show");
+      cinemaSkipEl.classList.remove("show");
+      letterModal.classList.remove("open");
+      reopenLetterBtn.classList.add("hidden");
+      closeDialogue();
+      hudEl.classList.remove("visible");
+      titleScreen.classList.remove("hidden");
+      updateTouchVisibility();
+    }
+
+    cinemaSkipEl.addEventListener("click", resetToTitle);
+
+    function typeCinemaLines(lines, token, onAllDone) {
+      cinemaLinesEl.innerHTML = "";
+      const els = lines.map((item) => {
+        const div = document.createElement("div");
+        div.className = `cinema-line${item.accent ? " accent" : ""}`;
+        cinemaLinesEl.appendChild(div);
+        return div;
+      });
+
+      let lineIdx = 0;
+      let charIdx = 0;
+
+      function step() {
+        if (token !== cinemaToken) return;
+        if (lineIdx >= lines.length) {
+          onAllDone();
+          return;
+        }
+        const full = lines[lineIdx].text;
+        if (charIdx < full.length) {
+          charIdx++;
+          els[lineIdx].textContent = full.slice(0, charIdx);
+          const ch = full[charIdx - 1];
+          if (ch && /[a-zA-ZÀ-ÿ0-9]/.test(ch)) {
+            Sound.sfxBlip("cinema");
+          }
+          let delay = 62;
+          if (ch === ",") delay = 180;
+          else if (ch === "." || ch === "!" || ch === "?") delay = 260;
+          scheduleCinema(step, delay);
+        } else {
+          lineIdx++;
+          charIdx = 0;
+          scheduleCinema(step, 950);
+        }
+      }
+      scheduleCinema(step, 450);
+    }
+
+    function startCinematicEnding(kind) {
+      if (state.cinemaActive) return;
+      state.cinemaActive = true;
+      const token = ++cinemaToken;
+      clearCinemaTimers();
+      closeDialogue();
+      hudEl.classList.remove("visible");
+      updateTouchVisibility();
+      cinemaLinesEl.innerHTML = "";
+      cinemaHeartsEl.classList.remove("show");
+      cinemaSkipEl.classList.remove("show");
+
+      let lines = [];
+      let fadeDelay = 1200;
+
+      if (kind === "moon") {
+        // Stepped gentle zooms onto the crescent moon!
+        camera.targetCx = 92;
+        camera.targetCy = 32;
+        camera.targetZoom = 1.32;
+        scheduleCinema(() => { if (token === cinemaToken) camera.targetZoom = 1.75; }, 1050);
+        scheduleCinema(() => { if (token === cinemaToken) camera.targetZoom = 2.32; }, 2100);
+        fadeDelay = 3000;
+        lines = [
+          { text: "A lua é bonita...", accent: false },
+          { text: "mas nunca tão bela quanto você", accent: false },
+          { text: "eu te amo do fundo da minha alma.", accent: true },
+        ];
+      } else {
+        // Cozy zoom onto the couple sitting by the campfire
+        camera.targetCx = 224;
+        camera.targetCy = 196;
+        camera.targetZoom = 1.38;
+        fadeDelay = 1350;
+        lines = [
+          { text: "Você é meu conforto amor...", accent: false },
+          { text: "eu te amo do fundo da minha alma.", accent: true },
+        ];
+      }
+
+      scheduleCinema(() => {
+        if (token !== cinemaToken) return;
+        cinemaOverlay.classList.add("visible");
+        scheduleCinema(() => {
+          if (token !== cinemaToken) return;
+          typeCinemaLines(lines, token, () => {
+            if (token !== cinemaToken) return;
+            // Cute Undertale-style giggle blips right after the final confession!
+            scheduleCinema(() => {
+              if (token !== cinemaToken) return;
+              Sound.sfxGiggleBlips();
+              cinemaHeartsEl.classList.add("show");
+            }, 350);
+            scheduleCinema(() => {
+              if (token !== cinemaToken) return;
+              cinemaSkipEl.classList.add("show");
+            }, 2200);
+            // Auto-return to title screen after 20 seconds
+            scheduleCinema(() => {
+              if (token !== cinemaToken) return;
+              resetToTitle();
+            }, 20000);
+          });
+        }, 1450);
+      }, fadeDelay);
+    }
 
     /* ================= PIXEL ART SCENE RENDERERS ================= */
     function drawPixelPine(ctx, x, y, scale = 1, lights = false, t = 0) {
@@ -2420,6 +2995,133 @@
       ctx.restore();
     }
 
+    function drawBench(ctx, x, y) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+
+      // Ground snow shadow
+      ctx.fillStyle = "rgba(25, 48, 82, 0.24)";
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 40, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sturdy wooden legs
+      ctx.fillStyle = "#472512";
+      ctx.fillRect(-34, -8, 6, 18);
+      ctx.fillRect(28, -8, 6, 18);
+
+      // Horizontal backrest planks (behind both seats!)
+      ctx.fillStyle = "#5c3318";
+      ctx.fillRect(-38, -22, 76, 12);
+      ctx.fillStyle = "#8a522a";
+      ctx.fillRect(-37, -21, 74, 4);
+      ctx.fillRect(-37, -15, 74, 4);
+      // Snow frosting on top edge of backrest
+      ctx.fillStyle = "#eef6ff";
+      ctx.fillRect(-39, -24, 78, 3);
+
+      // Wide horizontal wooden seat for two people side-by-side
+      ctx.fillStyle = "#6c3d1e";
+      ctx.fillRect(-38, -8, 76, 14);
+      ctx.fillStyle = "#a66838";
+      ctx.fillRect(-37, -7, 74, 11);
+      ctx.fillStyle = "#7e4a24";
+      ctx.fillRect(-37, -2, 74, 2);
+
+      // Armrests on left and right ends
+      ctx.fillStyle = "#5c3318";
+      ctx.fillRect(-39, -12, 5, 16);
+      ctx.fillRect(34, -12, 5, 16);
+      ctx.fillStyle = "#e8f3ff";
+      ctx.fillRect(-39, -13, 5, 2);
+      ctx.fillRect(34, -13, 5, 2);
+
+      ctx.restore();
+    }
+
+    function drawCampfire(ctx, x, y, t) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+
+      const flicker = 0.88 + 0.12 * Math.sin(t * 11) * Math.cos(t * 7.3);
+
+      // Warm flickering firelight pool on the snow (melts snow glow)
+      const fireGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 74 * (0.96 + 0.04 * flicker));
+      fireGlow.addColorStop(0, `rgba(255, 164, 64, ${(0.44 * flicker).toFixed(2)})`);
+      fireGlow.addColorStop(0.5, `rgba(255, 118, 44, ${(0.18 * flicker).toFixed(2)})`);
+      fireGlow.addColorStop(1, "rgba(255, 118, 44, 0)");
+      ctx.fillStyle = fireGlow;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 74, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dark ash pit
+      ctx.fillStyle = "#2b2528";
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 13, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ring of cozy pixel stones
+      const stones = [
+        [-12, 0], [-8, -6], [0, -8], [8, -6], [12, 0], [8, 6], [0, 8], [-8, 6],
+      ];
+      stones.forEach(([sx, sy], idx) => {
+        ctx.fillStyle = idx % 2 === 0 ? "#687485" : "#515c6b";
+        ctx.fillRect(sx - 3, sy - 2, 6, 4);
+        ctx.fillStyle = "#95a3b5";
+        ctx.fillRect(sx - 2, sy - 2, 3, 2);
+      });
+
+      // Crossed firewood logs
+      ctx.fillStyle = "#5c3118";
+      ctx.fillRect(-9, -2, 18, 4);
+      ctx.fillStyle = "#7a4424";
+      ctx.fillRect(-7, -4, 14, 3);
+      ctx.fillStyle = "#3f1f0e";
+      ctx.fillRect(-4, 1, 8, 3);
+
+      // Animated 3-tone pixel flames
+      const sway = Math.round(Math.sin(t * 9.5) * 1.6);
+      const tall = Math.round(Math.sin(t * 13.2) * 2.2);
+
+      // Outer crimson-orange flame
+      ctx.fillStyle = "#e84925";
+      ctx.fillRect(-7, -8, 14, 8);
+      ctx.fillRect(-5 + sway * 0.4, -14 - tall * 0.5, 10, 8);
+      ctx.fillRect(-3 + sway, -19 - tall, 6, 6);
+
+      // Mid golden-orange flame
+      ctx.fillStyle = "#ff9626";
+      ctx.fillRect(-5, -6, 10, 6);
+      ctx.fillRect(-3 + sway * 0.5, -12 - tall * 0.4, 6, 7);
+      ctx.fillRect(-1 + sway, -15 - tall * 0.8, 3, 4);
+
+      // Bright yellow-cream core
+      ctx.fillStyle = "#fff2a6";
+      ctx.fillRect(-3, -5, 6, 4);
+      ctx.fillRect(-1 + sway * 0.3, -9, 3, 4);
+
+      ctx.restore();
+    }
+
+    function drawMoonOverlook(ctx, t) {
+      // Soft sparkling starlight puddle on the snow beneath the crescent moon
+      const pulse = 0.55 + 0.45 * Math.sin(t * 2.6);
+      const glow = ctx.createRadialGradient(moonObj.x, moonObj.y, 2, moonObj.x, moonObj.y, 28);
+      glow.addColorStop(0, `rgba(255, 245, 196, ${(0.35 * pulse).toFixed(2)})`);
+      glow.addColorStop(1, "rgba(255, 245, 196, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(moonObj.x, moonObj.y, 28, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny twinkling pixel star markers by the fence overlook
+      ctx.fillStyle = `rgba(255, 245, 190, ${(0.55 + 0.45 * pulse).toFixed(2)})`;
+      ctx.fillRect(moonObj.x - 1, moonObj.y - 14, 2, 2);
+      ctx.fillRect(moonObj.x + 11, moonObj.y - 10, 2, 2);
+      ctx.fillRect(moonObj.x - 13, moonObj.y - 8, 2, 2);
+    }
+
     function drawPixelHeart(ctx, x, y, scale, alpha) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, alpha);
@@ -2540,7 +3242,8 @@
         ctx.globalAlpha = 1;
       }
 
-      // 4. Footprints in the snow
+      // 4. Moon Overlook Shimmer & Footprints in the snow
+      drawMoonOverlook(ctx, t);
       footprints.forEach((fp) => {
         ctx.fillStyle = `rgba(148, 174, 206, ${(fp.alpha * 0.65).toFixed(2)})`;
         ctx.fillRect(Math.round(fp.x) - 2, Math.round(fp.y) - 1, 4, 2);
@@ -2568,6 +3271,18 @@
 
     function drawPlayerEntity(ctx) {
       const size = 74;
+
+      if (player.sitState !== "none") {
+        let frame = 3;
+        if (player.sitState === "sitting") {
+          frame = Math.min(3, Math.floor((player.sitTimer / 0.42) * 4));
+        } else if (player.sitState === "standing") {
+          frame = Math.max(0, 3 - Math.floor((player.sitTimer / 0.32) * 4));
+        }
+        // Row 0 = facing left toward Erik (side-by-side on the bench behind the campfire!)
+        drawCharacterSprite(ctx, IMAGES.gfSit, frame, 0, player.x, player.y, size);
+        return;
+      }
 
       if (state.giftState === "picking") {
         const idx = Math.min(3, Math.floor((player.pickupTimer / 0.68) * 4));
@@ -2617,6 +3332,26 @@
 
     function drawErikEntity(ctx, t) {
       const size = 76;
+
+      if (erik.sitState === "sitting" || erik.sitState === "seated" || erik.sitState === "standing") {
+        let frame = 3;
+        if (erik.sitState === "sitting") {
+          frame = Math.min(3, Math.floor((erik.sitTimer / 0.42) * 4));
+        } else if (erik.sitState === "standing") {
+          frame = Math.max(0, 3 - Math.floor((erik.sitTimer / 0.32) * 4));
+        }
+        drawCharacterSprite(ctx, IMAGES.erikSit, frame, 0, erik.x, erik.y, size);
+        return;
+      }
+
+      if (erik.moving) {
+        const rowMap = { down: 0, left: 1, up: 2, right: 3 };
+        const walkCycle = [0, 1, 2, 1];
+        const col = walkCycle[erik.walkStep % 4];
+        drawCharacterSprite(ctx, IMAGES.erikWalk, col, rowMap[erik.dir], erik.x, erik.y, size);
+        return;
+      }
+
       const showWave = erik.waving || (!state.talkedToErik && Math.hypot(player.x - erik.x, player.y - erik.y) < 220);
 
       if (showWave) {
@@ -2711,7 +3446,7 @@
     }
 
     function drawFloatingPrompt(ctx, t) {
-      if (dialogue.open || state.letterOpen || state.giftState === "picking") return;
+      if (dialogue.open || state.letterOpen || state.giftState === "picking" || state.cinemaActive) return;
       const target = state.nearestTarget;
       if (!target) return;
 
@@ -2720,6 +3455,9 @@
       else if (target.id === "gift") { px = giftObj.x; py = giftObj.y - 38; }
       else if (target.id === "snowman") { px = snowmanObj.x; py = snowmanObj.y - 66; }
       else if (target.id === "tree") { px = treeObj.x; py = treeObj.y - 88; }
+      else if (target.id === "bench") { px = benchObj.x; py = benchObj.y - 34; }
+      else if (target.id === "moon") { px = moonObj.x; py = moonObj.y - 26; }
+      else if (target.id === "stand_up") { px = benchObj.x; py = benchObj.y - 68; }
 
       // Avoid double badge over Erik when his initial bubble is already showing
       if (target.id === "erik" && !state.talkedToErik) {
@@ -2752,11 +3490,17 @@
     }
 
     function drawSnowAndParticles(ctx, t) {
-      // Particles (hearts & sparkles)
+      // Particles (hearts, sparkles, embers)
       particles.forEach((p) => {
         const a = Math.max(0, p.life / p.maxLife);
         if (p.type === "heart") {
           drawPixelHeart(ctx, p.x, p.y, p.size, a);
+        } else if (p.type === "ember") {
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+          ctx.restore();
         } else {
           ctx.save();
           ctx.globalAlpha = a;
@@ -2860,6 +3604,12 @@
         const dy = (ny - c.y) / c.ry;
         if (dx * dx + dy * dy < 1) return true;
       }
+      // Erik collider only when stationary (never blocks her when following!)
+      if (!erik.following && erik.sitState === "none") {
+        const dx = (nx - erik.x) / 15;
+        const dy = (ny - (erik.y - 4)) / 10;
+        if (dx * dx + dy * dy < 1) return true;
+      }
       if (state.giftState === "ground") {
         const dx = (nx - giftObj.x) / 14;
         const dy = (ny - (giftObj.y - 2)) / 9;
@@ -2868,8 +3618,119 @@
       return false;
     }
 
+    function updateErikCompanion(dt) {
+      // Handle Erik walking to bench & sitting together
+      if (erik.sitState === "walking_to_bench") {
+        const tx = benchObj.seatErikX;
+        const ty = benchObj.seatErikY;
+        const dx = tx - erik.x;
+        const dy = ty - erik.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 3) {
+          erik.x = tx;
+          erik.y = ty;
+          erik.moving = false;
+          erik.dir = "right";
+          erik.sitState = "sitting";
+          erik.sitTimer = 0;
+        } else {
+          const step = Math.min(dist, 92 * dt);
+          erik.x += (dx / dist) * step;
+          erik.y += (dy / dist) * step;
+          erik.moving = true;
+          erik.dir = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? "right" : "left") : (dy >= 0 ? "down" : "up");
+          erik.walkTimer += dt;
+          if (erik.walkTimer >= 0.14) {
+            erik.walkTimer = 0;
+            erik.walkStep = (erik.walkStep + 1) % 4;
+          }
+        }
+        return;
+      }
+
+      if (erik.sitState === "sitting") {
+        erik.moving = false;
+        erik.sitTimer += dt;
+        if (erik.sitTimer >= 0.42) {
+          erik.sitState = "seated";
+          updateQuestPill();
+        }
+        return;
+      }
+
+      if (erik.sitState === "standing") {
+        erik.moving = false;
+        erik.sitTimer += dt;
+        if (erik.sitTimer >= 0.32) {
+          erik.sitState = "none";
+          erik.x = benchObj.seatErikX - 24;
+          erik.y = benchObj.seatErikY + 14;
+          updateQuestPill();
+        }
+        return;
+      }
+
+      if (erik.sitState === "seated") {
+        erik.moving = false;
+        return;
+      }
+
+      // Following player smoothly along trail
+      if (erik.following && !dialogue.open && !state.letterOpen && !state.cinemaActive) {
+        const distNow = Math.hypot(player.x - erik.x, player.y - erik.y);
+        if (distNow > 36) {
+          let target = { x: player.x, y: player.y };
+          if (playerTrail.length > 0) {
+            target = playerTrail[0];
+            if (Math.hypot(target.x - erik.x, target.y - erik.y) < 10) {
+              playerTrail.shift();
+            }
+          }
+          const dx = target.x - erik.x;
+          const dy = target.y - erik.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 2) {
+            const spd = distNow > 70 ? 96 : 84;
+            const step = Math.min(d, spd * dt);
+            erik.x += (dx / d) * step;
+            erik.y += (dy / d) * step;
+            erik.moving = true;
+            erik.dir = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? "right" : "left") : (dy >= 0 ? "down" : "up");
+            erik.walkTimer += dt;
+            if (erik.walkTimer >= 0.145) {
+              erik.walkTimer = 0;
+              erik.walkStep = (erik.walkStep + 1) % 4;
+            }
+            erik.stepDist += step;
+            if (erik.stepDist >= 18) {
+              erik.stepDist = 0;
+              footprints.push({ x: erik.x, y: erik.y - 1, alpha: 0.85 });
+              if (footprints.length > 56) footprints.shift();
+            }
+          } else {
+            erik.moving = false;
+          }
+        } else {
+          erik.moving = false;
+          erik.dir = faceEachOther(erik, player);
+        }
+      } else {
+        erik.moving = false;
+        if (!dialogue.open && Math.hypot(player.x - erik.x, player.y - erik.y) < 125) {
+          erik.dir = faceEachOther(erik, player);
+        } else if (!dialogue.open && !state.talkedToErik) {
+          erik.dir = "down";
+        }
+      }
+    }
+
     function updateWorld(dt) {
       state.time += dt;
+
+      // Smooth camera zoom interpolation (for Moon & Campfire endings)
+      camera.zoom += (camera.targetZoom - camera.zoom) * Math.min(1, dt * 2.6);
+      camera.cx += (camera.targetCx - camera.cx) * Math.min(1, dt * 2.6);
+      camera.cy += (camera.targetCy - camera.cy) * Math.min(1, dt * 2.6);
 
       // Update snow always
       snow.forEach((f) => {
@@ -2883,6 +3744,20 @@
       });
 
       if (!state.started) return;
+
+      // Campfire glowing embers rising gently
+      if (Math.random() < 0.14) {
+        particles.push({
+          type: "ember",
+          x: campfireObj.x + (Math.random() * 12 - 6),
+          y: campfireObj.y - 10,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -16 - Math.random() * 14,
+          life: 0.7 + Math.random() * 0.7,
+          maxLife: 1.4,
+          color: Math.random() < 0.5 ? "#ffb347" : "#ffe07d",
+        });
+      }
 
       // Update particles & footprints
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -2923,15 +3798,76 @@
         }
       }
 
-      // Erik dynamically faces her when she walks nearby!
-      if (!dialogue.open && Math.hypot(player.x - erik.x, player.y - erik.y) < 125) {
-        erik.dir = faceEachOther(erik, player);
-      } else if (!dialogue.open && !state.talkedToErik) {
-        erik.dir = "down";
-      }
+      // Update Erik companion / sitting AI
+      updateErikCompanion(dt);
 
       // Update Dialogue typewriter
       updateDialogue(dt);
+
+      if (state.cinemaActive) return;
+
+      // Player sit / stand state machine
+      if (player.sitState === "sitting") {
+        player.moving = false;
+        player.sitTimer += dt;
+        const p = Math.min(1, player.sitTimer / 0.42);
+        player.x = player.preSitX + (benchObj.seatGfX - player.preSitX) * p;
+        player.y = player.preSitY + (benchObj.seatGfY - player.preSitY) * p;
+        if (player.sitTimer >= 0.42) {
+          player.x = benchObj.seatGfX;
+          player.y = benchObj.seatGfY;
+          player.sitState = "seated";
+          updateQuestPill();
+        }
+        return;
+      }
+
+      if (player.sitState === "standing") {
+        player.moving = false;
+        player.sitTimer += dt;
+        const targetX = benchObj.seatGfX + 26;
+        const targetY = benchObj.seatGfY + 16;
+        const p = Math.min(1, player.sitTimer / 0.32);
+        player.x = benchObj.seatGfX + (targetX - benchObj.seatGfX) * p;
+        player.y = benchObj.seatGfY + (targetY - benchObj.seatGfY) * p;
+        if (player.sitTimer >= 0.32) {
+          player.sitState = "none";
+          updateQuestPill();
+        }
+        return;
+      }
+
+      if (player.sitState === "seated") {
+        player.moving = false;
+        // Stand up if player presses any directional key or moves joystick
+        const moveInput =
+          keys.has("arrowleft") || keys.has("a") || keys.has("arrowright") || keys.has("d") ||
+          keys.has("arrowup") || keys.has("w") || keys.has("arrowdown") || keys.has("s") ||
+          (joy.active && (Math.abs(joy.dx) > 0.25 || Math.abs(joy.dy) > 0.25));
+        if (moveInput && !dialogue.open && !state.letterOpen) {
+          standUpFromBench();
+          return;
+        }
+        // Secret campfire ending timer: 10 seconds seated together with Erik!
+        if (erik.sitState === "seated") {
+          state.campfireTogetherTimer += dt;
+          state.campfireHeartTimer += dt;
+          if (state.campfireHeartTimer >= 2.2) {
+            state.campfireHeartTimer = 0;
+            spawnHearts(benchObj.x, benchObj.y - 10, 3);
+          }
+          if (state.campfireTogetherTimer >= 10.0) {
+            startCinematicEnding("campfire");
+            return;
+          }
+        }
+        state.nearestTarget = computeNearestTarget();
+        if (state.nearestTarget) {
+          actionBtn.textContent = state.nearestTarget.label;
+          actionBtn.classList.add("ready");
+        }
+        return;
+      }
 
       // Pickup animation state
       if (state.giftState === "picking") {
@@ -2982,6 +3918,14 @@
           if (!collides(player.x, player.y + stepY)) player.y += stepY;
 
           const moved = Math.hypot(player.x - ox, player.y - oy);
+          if (moved > 0.5 && erik.following) {
+            const last = playerTrail[playerTrail.length - 1];
+            if (!last || Math.hypot(player.x - last.x, player.y - last.y) >= 12) {
+              playerTrail.push({ x: player.x, y: player.y });
+              if (playerTrail.length > 40) playerTrail.shift();
+            }
+          }
+
           player.stepDist += moved;
           if (player.stepDist >= 16) {
             player.stepDist = 0;
@@ -2991,7 +3935,7 @@
               y: player.y - 1,
               alpha: 1,
             });
-            if (footprints.length > 44) footprints.shift();
+            if (footprints.length > 56) footprints.shift();
             Sound.sfxStep();
           }
 
@@ -3025,6 +3969,13 @@
         return;
       }
 
+      gctx.save();
+      if (camera.zoom > 1.001) {
+        gctx.translate(W / 2, H / 2);
+        gctx.scale(camera.zoom, camera.zoom);
+        gctx.translate(-camera.cx, -camera.cy);
+      }
+
       drawBackgroundClearing(gctx, state.time);
 
       // Y-sorted renderables for authentic 2.5D Stardew depth!
@@ -3033,6 +3984,8 @@
         { y: 160, fn: () => drawPixelPine(gctx, 586, 162, 0.95, false, state.time) },
         { y: lampObj.y, fn: () => drawStreetLamp(gctx, lampObj.x, lampObj.y, state.time) },
         { y: treeObj.y, fn: () => drawPixelPine(gctx, treeObj.x, treeObj.y, 1.38, true, state.time) },
+        { y: benchObj.y - 20, fn: () => drawBench(gctx, benchObj.x, benchObj.y) },
+        { y: campfireObj.y, fn: () => drawCampfire(gctx, campfireObj.x, campfireObj.y, state.time) },
         { y: snowmanObj.y, fn: () => drawSnowman(gctx, snowmanObj.x, snowmanObj.y, state.time) },
         { y: giftObj.y, fn: () => drawGiftEntity(gctx, state.time) },
         { y: erik.y, fn: () => drawErikEntity(gctx, state.time) },
@@ -3046,6 +3999,7 @@
 
       drawSnowAndParticles(gctx, state.time);
       drawFloatingPrompt(gctx, state.time);
+      gctx.restore();
     }
 
     /* ================= MAIN ANIMATION LOOP ================= */

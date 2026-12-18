@@ -23,3 +23,7 @@ Um presente de Natal interativo em pixel art feito especialmente para funcionar 
 ## Controles
 - **PC:** `WASD` ou `Setas` para andar • `E`, `Espaço` ou `Enter` para interagir • `M` para mutar música.
 - **Celular (horizontal):** Joystick virtual na esquerda + botão de ação na direita.
+
+## Roadmap Futuro (Próxima Etapa)
+- **Entrada à direita do mapa — Batalha de Bolinha de Neve (Multiplayer):** A lateral direita da clareira foi mantida livre para receber futuramente uma plaquinha/passagem para uma arena 1v1 em tempo real (via WebRTC/PeerJS ou Supabase Realtime), onde vocês dois poderão se enfrentar jogando bolinhas de neve com as sprites de vocês!
+

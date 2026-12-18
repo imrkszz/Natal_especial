@@ -72,6 +72,34 @@ def slice_cells(path: Path, cols: int, rows: int) -> list[Image.Image]:
     return cells
 
 
+def slice_row_islands(path: Path, rows: int, expected_per_row: int) -> list[Image.Image]:
+    """
+    Slice dual-group walk sheet (left half = 3 frames, right half = 3 frames)
+    by finding the clean non-transparent X-span of each half and dividing it into
+    expected_per_row//2 equal frames (handles touching pompom edges without clipping).
+    """
+    im = Image.open(path).convert("RGBA")
+    rh = im.height // rows
+    half_w = im.width // 2
+    per_half = expected_per_row // 2
+    cells: list[Image.Image] = []
+    for r in range(rows):
+        for half_idx in (0, 1):
+            half_img = clean_alpha_specks(
+                im.crop((half_idx * half_w, r * rh, (half_idx + 1) * half_w, (r + 1) * rh))
+            )
+            bbox = half_img.getbbox()
+            if not bbox:
+                raise RuntimeError(f"{path.name} row {r} half {half_idx} is empty")
+            x0, _, x1, _ = bbox
+            span_w = (x1 - x0) / per_half
+            for k in range(per_half):
+                fx0 = max(0, round(x0 + k * span_w))
+                fx1 = min(half_w, round(x0 + (k + 1) * span_w))
+                cells.append(clean_alpha_specks(half_img.crop((fx0, 0, fx1, rh))))
+    return cells
+
+
 def pack_normalized_sheet(
     cells: list[Image.Image],
     cols: int,
@@ -262,13 +290,16 @@ def process_assets(reuse_processed: bool = False) -> dict[str, str]:
     PROC_DIR.mkdir(parents=True, exist_ok=True)
     assets: dict[str, str] = {}
 
-    if reuse_processed and (PROC_DIR / "letter.png").exists():
+    if reuse_processed and (PROC_DIR / "erik_walk.png").exists():
         mapping = [
             ("gfIdle", "gf_idle.png", 92),
             ("gfWalk", "gf_walk.png", 92),
             ("gfPickup", "gf_pickup.png", 92),
+            ("gfSit", "gf_sit.png", 92),
             ("erikIdle", "erik_idle.png", 92),
             ("erikWave", "erik_wave.png", 92),
+            ("erikWalk", "erik_walk.png", 92),
+            ("erikSit", "erik_sit.png", 92),
             ("gfPortrait", "gf_portrait.png", 92),
             ("erikPortrait", "erik_portrait.png", 92),
             ("gift", "gift.png", 92),
@@ -316,6 +347,30 @@ def process_assets(reuse_processed: bool = False) -> dict[str, str]:
     erik_wave_sheet = pack_normalized_sheet(erik_wave_cells, 4, 2, 128, 128, target_ref_h=114)
     erik_wave_sheet.save(PROC_DIR / "erik_wave.png")
     assets["erikWave"] = img_to_data_uri(erik_wave_sheet, "WEBP", 92)
+
+    # 5b. Girlfriend Sit (4x2: row 0 faces left, row 1 faces right; ref standing frames 0 and 4)
+    gf_sit_cells = slice_cells(RAW_DIR / "gf_sit.png", 4, 2)
+    gf_sit_sheet = pack_normalized_sheet(
+        gf_sit_cells, 4, 2, 128, 128, target_ref_h=104, ref_indices=[0, 4]
+    )
+    gf_sit_sheet.save(PROC_DIR / "gf_sit.png")
+    assets["gfSit"] = img_to_data_uri(gf_sit_sheet, "WEBP", 92)
+
+    # 5c. Erik Sit (4x1: faces right; ref frame 0 standing/bending slightly -> 108px so sitting height matches Erik)
+    erik_sit_cells = slice_cells(RAW_DIR / "erik_sit.png", 4, 1)
+    erik_sit_sheet = pack_normalized_sheet(
+        erik_sit_cells, 4, 1, 128, 128, target_ref_h=108, ref_indices=[0]
+    )
+    erik_sit_sheet.save(PROC_DIR / "erik_sit.png")
+    assets["erikSit"] = img_to_data_uri(erik_sit_sheet, "WEBP", 92)
+
+    # 5d. Erik Walk (raw 2 rows x 6 islands -> canonical 3x4 sheet: row0=down, row1=left, row2=up, row3=right)
+    erik_walk_cells = slice_row_islands(RAW_DIR / "erik_walk.png", rows=2, expected_per_row=6)
+    erik_walk_sheet = pack_normalized_sheet(
+        erik_walk_cells, 3, 4, 128, 128, target_ref_h=114
+    )
+    erik_walk_sheet.save(PROC_DIR / "erik_walk.png")
+    assets["erikWalk"] = img_to_data_uri(erik_walk_sheet, "WEBP", 92)
 
     # 6. Portraits (4x1) -> 160x160 cells, bottom aligned
     gf_port_cells = slice_cells(RAW_DIR / "gf_portrait.png", 4, 1)
